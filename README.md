@@ -15,8 +15,14 @@ npm install
 # Local development preview (tooling only)
 npm run dev
 
-# Static production build into dist/
+# Compile verified-only content into src/generated/content.json (auto-runs before dev/build)
+npm run compile:content
+
+# Static production build into dist/ (prebuild compiles content, postbuild scans dist)
 npm run build
+
+# Scan built dist/ for unverified/draft/fixture content (also runs as postbuild)
+npm run scan:dist
 
 # Serve the built dist/ locally at http://localhost:4173
 npm run preview
@@ -35,16 +41,21 @@ Project layout:
 - `src/config/brand.json` — single brand config source (name, Devanagari name, short/manifest name, tagline)
 - `src/components/` — shared UI: global shell (skip link, header/wordmark, primary nav, banner region, footer), hidden-feature notice, feature gate and gated language toggle
 - `src/i18n/` — locale model (`en-IN` default, `hi-IN` gated), English/Hindi dictionaries, `samjho:lang` storage and pre-paint boot script, review-gate helpers and provider
-- `src/lib/availability.ts` — placeholder feature availability source consumed by the feature gate (verified content selectors arrive in a later task)
+- `src/lib/availability.ts` — static feature availability source consumed by the feature gate (verified content freshness/selectors arrive in a later task)
+- `src/lib/compiledContent.ts` — typed accessors for build-time compiled, verified-only content
+- `src/lib/contentGuard.ts` and `src/components/VerifiedOnly.tsx` — runtime verified-record guard and render component for future feature views
+- `src/generated/content.json` — generated, gitignored compiled content (recreated by prebuild)
 - `src/lib/audioStop.ts` — stub audio-stop event hook called before a language swap (wired to the cheque audio player in a later task)
 - `public/` — static assets
 - `public/fonts/` — self-hosted Newsreader 600 + Noto Serif Devanagari 600 woff2 subsets (77,752 bytes total), OFL 1.1 licences and `CREDITS.md`
 - `content/` — static JSON content: source registry, checklist, cheque fields, scheme cards and audio manifest (currently all-unverified drafts)
 - `scripts/validate-content.mjs` — content schema/source/audio validator CLI (draft and release modes)
 - `scripts/content-allowlist.mjs` — owner-maintained official-domain allowlist
+- `scripts/compile-content.mjs` — build-time allowlist compiler that strips unverified content
+- `scripts/scan-dist.mjs` — built-bundle scanner for unverified/draft/fixture leaks
 - `tests/unit/` — Node test runner unit/validator tests
 - `tests/e2e/` — Playwright end-to-end tests
-- `tests/fixtures/` — test fixtures (`content-verified/` holds synthetic fully verified content for tests only — never ship it)
+- `tests/fixtures/` — test fixtures (`content-verified/` and `content-mixed/` hold synthetic content for tests only — never ship them)
 
 ## Content model and validation
 
@@ -79,3 +90,29 @@ node scripts/validate-content.mjs --mode=release --root=tests/fixtures/content-v
 - Official URLs: `scripts/content-allowlist.mjs` holds the owner-maintained allowlist. Add a suffix (e.g. another official TLD) to `OFFICIAL_DOMAIN_SUFFIXES` or an exact official host to `OFFICIAL_HOSTS`; never add third parties, blogs, shorteners or example domains. `http`, credentials, localhost/IP hosts, shorteners and `example.*` are always rejected.
 - Scan scope: banned shipped strings (`UNVERIFIED`, `TODO`, `TBD`, `lorem`, `placeholder`, "coming soon") and bracketed placeholders are checked in every string value in release mode. Trust claims (`official Samjho`, `government app`, `best bank`, `best scheme`) are rejected in content. Verdict words (`eligible`, `ineligible`, `qualifies`, `qualified`, `guaranteed`) are rejected in structured heading/label fields (`title`, `name`, `label`, `heading`, `group`, `groupLabel`, `verdict`, `result`, `resultLabel`) — not in prose such as scheme `catch`, where a rule may legitimately say "eligible". Filter/group UI labels live in `src/i18n` and are covered separately. Content also rejects user-data/API-style keys (`aadhaarNumber`, `accountNumber`, `ifsc`, `otp`, `email`, `income`, `endpoint`, `apiUrl`, etc.) and carries no runtime API URLs.
 - `tests/fixtures/content-verified/` is synthetic, fully verified fixture content used only by tests (deterministic for `--now=2026-12-30`). It is deliberately outside `src/`, `public/` and `content/`, is marked test-only, and must never ship or be copied into `content/`.
+- `tests/fixtures/content-mixed/` is a synthetic mix of verified records and records that must be dropped (drafts, expired, missing Hindi/review metadata, bad sources, banned strings, bracketed tokens). It proves the compiler keeps only verified survivors and leaks nothing omitted.
+
+## Build-time compilation and render guard
+
+Content is compiled into the app at build time. `npm run prebuild` (and `predev`) runs `node scripts/compile-content.mjs`, which reads `content/` and writes only shippable records to the gitignored `src/generated/content.json`. A fresh clone gets a correct file automatically on `npm run dev` or `npm run build`.
+
+The compiler keeps a record only when it is `status: "verified"`, every `sourceIds` entry resolves to a valid official allowlisted source with `checkedOn`/`checkedBy`, `verifiedBy`, `verifiedOn`, `recheckBy`, `hiReviewedBy` and `hiReviewedOn` are present and valid, Hindi text is complete (Devanagari where applicable), `recheckBy` is on or after `--now`, and no bracketed token, banned shipped string, trust claim or verdict heading/label appears. Rejected records and unused sources are omitted completely; no placeholder row, status, id, URL or text is emitted. The current all-draft `content/` therefore compiles to schema-valid empty feature arrays.
+
+```bash
+# Compile the default content root to src/generated/content.json
+node scripts/compile-content.mjs
+
+# Alternate root, output file and deterministic build clock
+node scripts/compile-content.mjs --root=tests/fixtures/content-verified --out=out/content.json --now=2026-12-30
+
+# Help
+node scripts/compile-content.mjs --help
+```
+
+- `--root=DIR` (default `content/`), `--out=FILE` (default `src/generated/content.json`), `--now=YYYY-MM-DD` (default today, UTC).
+- Exit codes: `0` compiled, `1` missing/malformed/invalid content or write error (existing output is left untouched), `2` usage error (`--now` invalid, unknown flag, missing value).
+- Compilation is deterministic for a fixed `--now` and content root.
+
+At runtime, `src/lib/contentGuard.ts` exposes `isVerifiedRecord(record)` and `guardVerifiedRecords(records)`, and the `VerifiedOnly` component (`src/components/VerifiedOnly.tsx`) renders its children only for a verified record with complete source/date/review metadata and complete bilingual text. Anything else renders no DOM at all (no fallback notice, badge or debug state). Current feature routes remain hidden via `src/lib/availability.ts`; runtime device-date staleness, feature floors and selectors belong to the next task and are left as hooks in `src/lib/compiledContent.ts`/`src/lib/availability.ts`.
+
+`postbuild` runs `node scripts/scan-dist.mjs`, which scans `dist/` HTML/JS/CSS/JSON for `"status":"unverified"`, unverified status strings, banned shipped strings, fixture markers and any raw `content/` strings not cleared by the compiled output. It exits `0` when clean, `1` on leaks or missing input, `2` on usage errors, and fails the build on any leak.

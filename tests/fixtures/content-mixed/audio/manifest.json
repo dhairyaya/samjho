@@ -1,0 +1,178 @@
+[
+  {
+    "fieldId": "date",
+    "lang": "en",
+    "src": "/audio/fixture-date-en.mp3",
+    "scriptHash": "276a4b1dab8d3ec00a05b7142f75c4bb6310f5c58829560aa66a9e6d73323dff",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "date",
+    "lang": "hi",
+    "src": "/audio/fixture-date-hi.mp3",
+    "scriptHash": "6e467345f2f47d0809d14b0be2c7322efd4c1823058828410086592c6fb3b54a",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "payee",
+    "lang": "en",
+    "src": "/audio/fixture-payee-en.mp3",
+    "scriptHash": "a0047cc505bb75ca1da875e2c70895c5833148cf8fac963468f029aba17ffd89",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "payee",
+    "lang": "hi",
+    "src": "/audio/fixture-payee-hi.mp3",
+    "scriptHash": "1edcea9b00bd2d0b24c010b130a2cfce83d7e2c97f0af54062118d83bc3934a1",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "amount-figures",
+    "lang": "en",
+    "src": "/audio/fixture-amount-figures-en.mp3",
+    "scriptHash": "7bbf74cd746a037769d28bb35bbf860b0b8fd92988676101feaa4f6ca7eb660e",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "amount-figures",
+    "lang": "hi",
+    "src": "/audio/fixture-amount-figures-hi.mp3",
+    "scriptHash": "dc32c6a9b58e473d96c2d4cb28e1ea9f448ccdf4a1a05e4cc3d3bf89c886fb1e",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "amount-words",
+    "lang": "en",
+    "src": "/audio/fixture-amount-words-en.mp3",
+    "scriptHash": "e0f3e060a00bdf8d0ad2c010bf9658e1d48acf682635e13e706bfe9a1d0a46f2",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "amount-words",
+    "lang": "hi",
+    "src": "/audio/fixture-amount-words-hi.mp3",
+    "scriptHash": "8aae1628092ff5e382f924ffd74cd44c082d0f109cf42ab086020a2265dafebb",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "crossing",
+    "lang": "en",
+    "src": "/audio/fixture-crossing-en.mp3",
+    "scriptHash": "14a0ab159b2f35288cd639e1a8bfb10a511e6ee990536943ec7a33c55e1ddd69",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "crossing",
+    "lang": "hi",
+    "src": "/audio/fixture-crossing-hi.mp3",
+    "scriptHash": "260f37d8e3a42c702ec83d084981510eef7e8ff2c89bf61cf18a73a525cc6a98",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "signature",
+    "lang": "en",
+    "src": "/audio/fixture-signature-en.mp3",
+    "scriptHash": "7622fe19d7f4667921d196eda48c5f540d0274d21e7658ac01447df48bde2bc7",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "signature",
+    "lang": "hi",
+    "src": "/audio/fixture-signature-hi.mp3",
+    "scriptHash": "586a59ebee758b47b4fd2c9ad8b6c6e219a9609627b9adfbbcd7b0a53c357187",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "cheque-number",
+    "lang": "en",
+    "src": "/audio/fixture-cheque-number-en.mp3",
+    "scriptHash": "2bab7870e727e9024fcf564f1d849a391ab620abe9b68121a17dd59de832ffda",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "cheque-number",
+    "lang": "hi",
+    "src": "/audio/fixture-cheque-number-hi.mp3",
+    "scriptHash": "055f50b06f31ca88de8063988f6b8ae2ec11ae0c5304fef4f0184a238ac10568",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "micr-band",
+    "lang": "en",
+    "src": "/audio/fixture-micr-band-en.mp3",
+    "scriptHash": "49fd7b895b05ab48c5ba6ace24d731ffafd615c49243b032a9599d4d7cb5a593",
+    "qaBy": "Fixture Owner QA (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  },
+  {
+    "fieldId": "micr-band",
+    "lang": "hi",
+    "src": "/audio/fixture-micr-band-hi.mp3",
+    "scriptHash": "a37a421bb38d20518248397b40c83fe2b265f872c3718d6729b79e841a48c695",
+    "qaBy": "Fixture Reviewer (test only)",
+    "qaOn": "2026-12-29",
+    "licence": "Test fixture licence — synthetic audio, not for production use",
+    "durationSec": 12,
+    "sizeBytes": 30000
+  }
+]

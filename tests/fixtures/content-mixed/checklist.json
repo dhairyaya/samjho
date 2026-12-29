@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 1,
+  "realityCheck": {
+    "id": "checklist.reality-check",
+    "text": {
+      "en-IN": "Fixture reality check: synthetic checklist content for tests only.",
+      "hi-IN": "परीक्षण वास्तविकता जाँच।"
+    },
+    "status": "verified",
+    "sourceIds": [
+      "src-fixture-india"
+    ],
+    "verifiedBy": "Fixture Verifier (test only)",
+    "verifiedOn": "2026-12-28",
+    "recheckBy": "2027-02-15",
+    "hiReviewedBy": "Fixture Reviewer (test only)",
+    "hiReviewedOn": "2026-12-29"
+  },
+  "steps": [
+    {
+      "id": "step.fixture-1",
+      "order": 1,
+      "section": "before",
+      "title": {
+        "en-IN": "Fixture step title 1",
+        "hi-IN": "परीक्षण चरण शीर्षक"
+      },
+      "text": {
+        "en-IN": "Fixture step body 1 with a short plain-language sentence.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "step.fixture-2",
+      "order": 2,
+      "section": "before",
+      "title": {
+        "en-IN": "Fixture step title 2",
+        "hi-IN": "परीक्षण चरण शीर्षक"
+      },
+      "text": {
+        "en-IN": "Fixture step body 2 with a short plain-language sentence.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "step.fixture-3",
+      "order": 3,
+      "section": "at",
+      "title": {
+        "en-IN": "Fixture step title 3",
+        "hi-IN": "परीक्षण चरण शीर्षक"
+      },
+      "text": {
+        "en-IN": "Fixture step body 3 with a short plain-language sentence.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "step.mixed-draft",
+      "order": 4,
+      "section": "at",
+      "title": {
+        "en-IN": "Fixture step title 4",
+        "hi-IN": "परीक्षण चरण शीर्षक"
+      },
+      "text": {
+        "en-IN": "MIXED-DROP-CONTENT-SENTINEL",
+        "hi-IN": null
+      },
+      "status": "unverified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "step.mixed-expired",
+      "order": 5,
+      "section": "after",
+      "title": {
+        "en-IN": "MIXED-DROP-STEP-EXPIRED",
+        "hi-IN": "परीक्षण"
+      },
+      "text": {
+        "en-IN": "MIXED-DROP-STEP-EXPIRED",
+        "hi-IN": "परीक्षण"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2026-12-29",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "step.mixed-no-hi",
+      "order": 6,
+      "section": "after",
+      "title": {
+        "en-IN": "MIXED-DROP-STEP-NO-HI",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "MIXED-DROP-STEP-NO-HI",
+        "hi-IN": null
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    }
+  ],
+  "bagItems": [
+    {
+      "id": "bag.fixture-1",
+      "order": 1,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "original",
+      "text": {
+        "en-IN": "Fixture document type 1",
+        "hi-IN": "परीक्षण दस्तावेज़ 1"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "bag.fixture-2",
+      "order": 2,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "original",
+      "text": {
+        "en-IN": "Fixture document type 2",
+        "hi-IN": "परीक्षण दस्तावेज़ 2"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "bag.fixture-3",
+      "order": 3,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "self-attested",
+      "text": {
+        "en-IN": "Fixture document type 3",
+        "hi-IN": "परीक्षण दस्तावेज़ 3"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "bag.fixture-4",
+      "order": 4,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "photocopy",
+      "text": {
+        "en-IN": "Fixture document type 4",
+        "hi-IN": "परीक्षण दस्तावेज़ 4"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "bag.fixture-5",
+      "order": 5,
+      "section": "bag-check",
+      "group": "carry-if-you-have",
+      "docTag": "photocopy",
+      "text": {
+        "en-IN": "Fixture document type 5",
+        "hi-IN": "परीक्षण दस्तावेज़ 5"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "bag.mixed-draft",
+      "order": 6,
+      "section": "bag-check",
+      "group": "carry-if-you-have",
+      "docTag": "photo",
+      "text": {
+        "en-IN": "MIXED-DROP-CONTENT-SENTINEL",
+        "hi-IN": null
+      },
+      "status": "unverified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.mixed-expired",
+      "order": 7,
+      "section": "bag-check",
+      "group": "photos",
+      "docTag": "photo",
+      "text": {
+        "en-IN": "MIXED-DROP-BAG-EXPIRED",
+        "hi-IN": "परीक्षण"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2026-12-29",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "bag.mixed-banned",
+      "order": 8,
+      "section": "bag-check",
+      "group": "photos",
+      "docTag": "optional",
+      "text": {
+        "en-IN": "MIXED-DROP-BAG TODO",
+        "hi-IN": "परीक्षण"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    }
+  ],
+  "fees": [
+    {
+      "id": "fee.fixture-1",
+      "order": 1,
+      "kind": "free",
+      "amount": {
+        "en-IN": "Free (fixture)",
+        "hi-IN": "मुफ़्त (परीक्षण)"
+      },
+      "text": {
+        "en-IN": "Fixture fee rule one for tests only.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "fee.mixed-draft",
+      "order": 2,
+      "kind": "official-fee",
+      "amount": {
+        "en-IN": "Fixture amount (fixture)",
+        "hi-IN": "परीक्षण राशि"
+      },
+      "text": {
+        "en-IN": "MIXED-DROP-CONTENT-SENTINEL",
+        "hi-IN": null
+      },
+      "status": "unverified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ],
+  "redFlags": [
+    {
+      "id": "flag.fixture-1",
+      "order": 1,
+      "text": {
+        "en-IN": "If anyone asks you to fixture behaviour 1 — fixture response.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-cyber"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "flag.fixture-2",
+      "order": 2,
+      "text": {
+        "en-IN": "If anyone asks you to fixture behaviour 2 — fixture response.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-cyber"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "flag.mixed-bracket",
+      "order": 3,
+      "text": {
+        "en-IN": "MIXED-DROP-FLAG [MIXED-TOKEN]",
+        "hi-IN": "परीक्षण"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-cyber"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    }
+  ],
+  "complaintLinks": [
+    {
+      "id": "complaint.fixture-1",
+      "order": 1,
+      "text": {
+        "en-IN": "Fixture bank grievance route (test only)",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "url": "https://www.rbi.org.in/fixture-test-page",
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "complaint.mixed-draft",
+      "order": 2,
+      "text": {
+        "en-IN": "MIXED-DROP-COMPLAINT",
+        "hi-IN": "परीक्षण"
+      },
+      "url": "https://www.india.gov.in/mixed-unchecked-page",
+      "status": "verified",
+      "sourceIds": [
+        "src-mixed-unchecked"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    }
+  ]
+}

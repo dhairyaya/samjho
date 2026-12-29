@@ -15,3 +15,6 @@ next-env.d.ts
 
 .opencode/
 opencode.jsonc
+
+# Generated build-time content (recreated by prebuild)
+src/generated/

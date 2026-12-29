@@ -4,11 +4,16 @@
   "private": true,
   "description": "Samjho — static, offline-ready PWA guide for first bank accounts, cheques and schemes.",
   "scripts": {
+    "predev": "node scripts/compile-content.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/compile-content.mjs",
     "build": "next build",
+    "postbuild": "node scripts/scan-dist.mjs",
     "preview": "serve dist -l 4173 --no-clipboard",
     "test": "node --test \"tests/unit/**/*.test.mjs\"",
     "test:e2e": "npm run build && playwright test",
+    "compile:content": "node scripts/compile-content.mjs",
+    "scan:dist": "node scripts/scan-dist.mjs",
     "validate:content": "node scripts/validate-content.mjs --mode=release",
     "validate:content:draft": "node scripts/validate-content.mjs --mode=draft"
   },
