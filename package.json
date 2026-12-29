@@ -1,19 +1,29 @@
 {
-  "name": "ymir",
-  "version": "1.0.0",
-  "description": "1. Unzip into your empty project folder (inside WSL2), then run: git init 2. Install Node.js and OpenCode V2 (https://opencode.ai/docs). 3. Run `opencode`, use /connect to add your API keys, /models to pick a model. 4. Run once: npm i -D @playwright/test && npx playwright install --with-deps 5. Say: \"My app idea is ... Start with the griller.\" Note: .opencode is a hidden folder (ls -a shows it).",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "name": "samjho",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Samjho — static, offline-ready PWA guide for first bank accounts, cheques and schemes.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "next dev",
+    "build": "next build",
+    "preview": "serve dist -l 4173 --no-clipboard",
+    "test": "node --test \"tests/unit/**/*.test.mjs\"",
+    "test:e2e": "npm run build && playwright test"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/turbopack": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "serve": "^14.2.8",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
   }
 }

@@ -4,3 +4,37 @@
 4. Run once: npm i -D @playwright/test && npx playwright install --with-deps
 5. Say: "My app idea is ... Start with the griller."
 Note: .opencode is a hidden folder (ls -a shows it).
+
+## Project scripts
+
+Stack: Next.js (static export) + TypeScript + Tailwind CSS. The production build is plain static files in `dist/`; there is no server runtime at deploy time.
+
+```bash
+npm install
+
+# Local development preview (tooling only)
+npm run dev
+
+# Static production build into dist/
+npm run build
+
+# Serve the built dist/ locally at http://localhost:4173
+npm run preview
+
+# Unit/scaffold tests (Node built-in test runner)
+npm test
+
+# Build, then run the Playwright smoke test
+# (one-time browser install if missing: npx playwright install chromium)
+npm run test:e2e
+```
+
+Project layout:
+
+- `src/app/` — Next.js App Router pages/layout (app code)
+- `src/components/`, `src/lib/` — shared UI and logic (added in later tasks)
+- `public/` — static assets
+- `content/` — static JSON content/data (added in later tasks)
+- `tests/unit/` — Node test runner unit/validator tests
+- `tests/e2e/` — Playwright end-to-end tests
+- `tests/fixtures/` — test fixtures

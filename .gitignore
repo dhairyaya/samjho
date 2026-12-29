@@ -6,5 +6,12 @@ blob-report/
 .env.*
 !.env.example
 
+# Next.js build output
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
 .opencode/
 opencode.jsonc
