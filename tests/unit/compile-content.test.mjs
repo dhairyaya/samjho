@@ -113,6 +113,7 @@ function makeEmptyGeneratedFile(dir) {
     cheque: { fields: [] },
     schemes: [],
     audio: [],
+    waivers: [],
   });
   return file;
 }
@@ -253,6 +254,7 @@ test('compiler keeps the fully verified fixture intact', () => {
   assert.equal(compiled.cheque.fields.length, 8);
   assert.equal(compiled.schemes.length, 5);
   assert.equal(compiled.audio.length, 16);
+  assert.deepEqual(compiled.waivers, []);
 
   const allItems = [
     compiled.checklist.realityCheck,
@@ -311,6 +313,94 @@ test('compiler keeps the fully verified fixture intact', () => {
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }
+});
+
+test('compiler carries only sanitized recorded waivers', () => {
+  withFixtureCopy(
+    ({ write }) => {
+      write('waivers.json', {
+        schemaVersion: 1,
+        waivers: [
+          {
+            id: 'p1-cheque-six-fields',
+            recordedBy: 'Fixture Owner (test only)',
+            recordedOn: '2026-12-29',
+            note: 'Recorded fixture waiver',
+          },
+          {
+            id: 'd5-text-only-audio',
+            recordedBy: 'Fixture Owner (test only)',
+            recordedOn: '2026-12-30',
+          },
+          // Invalid entries below must be dropped without leaking their text.
+          { id: 'unknown-waiver', recordedBy: 'Fixture Owner', recordedOn: '2026-12-29' },
+          { id: 'p1-cheque-six-fields', recordedBy: 'Duplicate', recordedOn: '2026-12-29' },
+          { id: 'd5-text-only-audio', recordedOn: '2026-12-29' },
+          { id: 'd5-text-only-audio', recordedBy: 'Future', recordedOn: '2027-01-05' },
+          {
+            id: 'd5-text-only-audio',
+            recordedBy: 'Future',
+            recordedOn: 'not-a-date',
+          },
+          {
+            id: 'p1-cheque-six-fields',
+            recordedBy: 'Bracket [Name]',
+            recordedOn: '2026-12-29',
+          },
+          {
+            id: 'd5-text-only-audio',
+            recordedBy: 'Note Owner',
+            recordedOn: '2026-12-29',
+            note: 'placeholder note',
+          },
+          {
+            id: 'd5-text-only-audio',
+            recordedBy: 'Number Note',
+            recordedOn: '2026-12-29',
+            note: 42,
+          },
+          'not-an-object',
+        ],
+      });
+    },
+    (dir) => {
+      const { compiled, stats } = compileContent({ root: dir, now: FIXED_NOW });
+      assert.deepEqual(compiled.waivers, [
+        {
+          id: 'p1-cheque-six-fields',
+          recordedBy: 'Fixture Owner (test only)',
+          recordedOn: '2026-12-29',
+          note: 'Recorded fixture waiver',
+        },
+        {
+          id: 'd5-text-only-audio',
+          recordedBy: 'Fixture Owner (test only)',
+          recordedOn: '2026-12-30',
+        },
+      ]);
+      assert.deepEqual(stats.waivers, { raw: 11, compiled: 2 });
+      assertNoShippedLeaks(compiled);
+      const json = JSON.stringify(compiled);
+      for (const leaked of ['unknown-waiver', 'Bracket [Name]', 'placeholder', 'Future']) {
+        assert.equal(json.includes(leaked), false, `compiled waivers leaked: ${leaked}`);
+      }
+
+      const outDir = tmpDir('samjho-waiver-out-');
+      const outFile = path.join(outDir, 'content.json');
+      try {
+        const run = runCompile([
+          `--root=${dir}`,
+          `--out=${outFile}`,
+          `--now=${FIXED_NOW}`,
+        ]);
+        assert.equal(run.status, 0, run.stderr);
+        assert.match(run.stdout, /waivers: 2 kept \/ 11 read/);
+        assert.deepEqual(readJson(outFile).waivers, compiled.waivers);
+      } finally {
+        fs.rmSync(outDir, { recursive: true, force: true });
+      }
+    },
+  );
 });
 
 test('mixed fixture compiles only verified records and leaks no omitted ids, urls or text', () => {

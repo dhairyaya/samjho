@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyContentUrl } from './content-allowlist.mjs';
 import {
+  ALLOWED_WAIVER_IDS,
   ALL_CHEQUE_FIELDS,
   APPROVED_SCHEME_IDS,
   LIMITS,
@@ -663,6 +664,58 @@ function compileAudio(manifest, ctx, keptFieldsById, omittedStrings) {
   return { audio: compiled, stats: { raw: manifest.length, compiled: compiled.length } };
 }
 
+function compileWaivers(data, ctx, omittedStrings) {
+  requireSchemaVersion(data, 'waivers.json');
+  const rawWaivers = requireArray(data, 'waivers', 'waivers.json');
+  const seen = new Set();
+  const waivers = [];
+
+  for (const raw of rawWaivers) {
+    if (!isPlainObject(raw)) {
+      if (raw !== undefined) collectStrings(raw, omittedStrings);
+      continue;
+    }
+    const id = raw.id;
+    if (typeof id !== 'string' || !ALLOWED_WAIVER_IDS.includes(id) || seen.has(id)) {
+      collectStrings(raw, omittedStrings);
+      continue;
+    }
+    if (!isNonEmptyString(raw.recordedBy) || !isSafeString(raw.recordedBy)) {
+      collectStrings(raw, omittedStrings);
+      continue;
+    }
+    if (
+      typeof raw.recordedOn !== 'string' ||
+      !isValidIsoDate(raw.recordedOn) ||
+      raw.recordedOn > ctx.now
+    ) {
+      collectStrings(raw, omittedStrings);
+      continue;
+    }
+    if (raw.note !== undefined && (typeof raw.note !== 'string' || !isSafeString(raw.note))) {
+      collectStrings(raw, omittedStrings);
+      continue;
+    }
+    const entry = {
+      id,
+      recordedBy: raw.recordedBy,
+      recordedOn: raw.recordedOn,
+      ...(raw.note !== undefined ? { note: raw.note } : {}),
+    };
+    if (!isSafeObject(entry)) {
+      collectStrings(raw, omittedStrings);
+      continue;
+    }
+    seen.add(id);
+    waivers.push(entry);
+  }
+
+  return {
+    waivers,
+    stats: { raw: rawWaivers.length, compiled: waivers.length },
+  };
+}
+
 export function compileContent({ root, now } = {}) {
   if (!root) throw new CompileError('root is required');
   const resolvedRoot = path.resolve(root);
@@ -676,6 +729,7 @@ export function compileContent({ root, now } = {}) {
   const rawCheque = readRequiredFile(resolvedRoot, 'cheque.json');
   const rawSchemes = readRequiredFile(resolvedRoot, 'schemes.json');
   const rawAudio = readRequiredFile(resolvedRoot, 'audio/manifest.json');
+  const rawWaivers = readRequiredFile(resolvedRoot, 'waivers.json');
 
   const omittedStrings = new Set();
   const usedSourceIds = new Set();
@@ -687,6 +741,7 @@ export function compileContent({ root, now } = {}) {
   const chequeResult = compileCheque(rawCheque, ctx, omittedStrings, usedSourceIds);
   const schemesResult = compileSchemes(rawSchemes, ctx, omittedStrings, usedSourceIds);
   const audioResult = compileAudio(rawAudio, ctx, chequeResult.keptById, omittedStrings);
+  const waiverResult = compileWaivers(rawWaivers, ctx, omittedStrings);
 
   const compiledSources = sourceResult.order
     .filter((id) => usedSourceIds.has(id) && sourceResult.candidates.has(id))
@@ -708,6 +763,7 @@ export function compileContent({ root, now } = {}) {
     cheque: { fields: chequeResult.fields },
     schemes: schemesResult.schemes,
     audio: audioResult.audio,
+    waivers: waiverResult.waivers,
   };
 
   const stats = {
@@ -716,6 +772,7 @@ export function compileContent({ root, now } = {}) {
     chequeFields: chequeResult.stats,
     schemes: schemesResult.stats,
     audio: audioResult.stats,
+    waivers: waiverResult.stats,
   };
 
   return {
@@ -743,6 +800,7 @@ export function formatCompileReport(result, outputPath) {
   lines.push(`  cheque fields: ${stats.chequeFields.compiled} kept / ${stats.chequeFields.raw} read`);
   lines.push(`  schemes: ${stats.schemes.compiled} kept / ${stats.schemes.raw} read`);
   lines.push(`  audio: ${stats.audio.compiled} kept / ${stats.audio.raw} read`);
+  lines.push(`  waivers: ${stats.waivers.compiled} kept / ${stats.waivers.raw} read`);
   if (outputPath) lines.push(`Wrote ${outputPath}`);
   return lines.join('\n');
 }

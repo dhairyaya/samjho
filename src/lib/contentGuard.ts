@@ -102,6 +102,13 @@ export type CompiledChecklist = {
   complaintLinks: VerifiedComplaintLink[];
 };
 
+export type CompiledWaiver = {
+  id: string;
+  recordedBy: string;
+  recordedOn: string;
+  note?: string;
+};
+
 export type CompiledContent = {
   schemaVersion: 1;
   compiledOn: string;
@@ -110,6 +117,7 @@ export type CompiledContent = {
   cheque: { fields: VerifiedChequeField[] };
   schemes: VerifiedScheme[];
   audio: CompiledAudioEntry[];
+  waivers: CompiledWaiver[];
 };
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

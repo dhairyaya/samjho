@@ -2,6 +2,7 @@ import rawCompiledContent from '@/generated/content.json';
 import type {
   CompiledContent,
   CompiledChecklist,
+  CompiledWaiver,
   VerifiedChequeField,
   VerifiedScheme,
   VerifiedSource,
@@ -30,4 +31,8 @@ export function getCompiledSchemes(): VerifiedScheme[] {
 
 export function getCompiledSources(): VerifiedSource[] {
   return compiled.sources;
+}
+
+export function getCompiledWaivers(): CompiledWaiver[] {
+  return Array.isArray(compiled.waivers) ? compiled.waivers : [];
 }
