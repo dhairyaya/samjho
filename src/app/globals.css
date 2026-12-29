@@ -1,11 +1,73 @@
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./fonts.css";
 
-:root {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
   color-scheme: light;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
-    "Noto Sans Devanagari", Arial, sans-serif;
+  background: var(--fp-bg);
+  color: var(--fp-text);
+  font-family: var(--fp-font-sans);
+  font-size: var(--fp-fs-body);
+  line-height: var(--fp-lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.scaffold-main {
+  max-width: var(--fp-home-max);
+  margin: 0 auto;
+  padding: var(--fp-space-8) var(--fp-gutter);
+}
+
+.scaffold-kicker {
+  margin: 0 0 var(--fp-space-3);
+  color: var(--fp-text-muted);
+  font-size: var(--fp-fs-xs);
+  font-weight: var(--fp-fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scaffold-title {
+  margin: 0 0 var(--fp-space-4);
+  font-family: var(--fp-font-display);
+  font-size: var(--fp-fs-h1);
+  font-weight: var(--fp-fw-semibold);
+  line-height: var(--fp-lh-h1);
+  color: var(--fp-text);
+}
+
+.scaffold-title .devanagari {
+  display: inline-block;
+  margin-left: var(--fp-space-3);
+  font-family: var(--fp-font-display);
+}
+
+.scaffold-tagline {
+  margin: 0 0 var(--fp-space-6);
+  font-size: var(--fp-fs-body-lg);
+  font-weight: var(--fp-fw-semibold);
+  line-height: var(--fp-lh-body-lg);
+  color: var(--fp-text);
+}
+
+.scaffold-note {
+  margin: 0;
+  max-width: var(--fp-measure);
+  padding: var(--fp-space-4) var(--fp-space-5);
+  border-left: 3px solid var(--fp-primary);
+  border-radius: var(--fp-radius-tag);
+  background: var(--fp-info-soft);
+  color: var(--fp-on-info-soft);
+  font-size: var(--fp-fs-sm);
+  line-height: var(--fp-lh-sm);
 }

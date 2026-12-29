@@ -31,9 +31,11 @@ npm run test:e2e
 
 Project layout:
 
-- `src/app/` — Next.js App Router pages/layout (app code)
+- `src/app/` — Next.js App Router pages/layout (app code), active Margin light tokens (`tokens.css`) and self-hosted `@font-face` rules (`fonts.css`)
+- `src/config/brand.json` — single brand config source (name, Devanagari name, short/manifest name, tagline)
 - `src/components/`, `src/lib/` — shared UI and logic (added in later tasks)
 - `public/` — static assets
+- `public/fonts/` — self-hosted Newsreader 600 + Noto Serif Devanagari 600 woff2 subsets (77,752 bytes total), OFL 1.1 licences and `CREDITS.md`
 - `content/` — static JSON content/data (added in later tasks)
 - `tests/unit/` — Node test runner unit/validator tests
 - `tests/e2e/` — Playwright end-to-end tests

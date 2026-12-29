@@ -1,0 +1,172 @@
+/* ==========================================================================
+   Active design tokens — Direction B · Margin (light only).
+   Source of truth: docs/design-tokens/tokens.css + docs/DESIGN.md.
+   This app stylesheet carries only the active light palette. Dark palettes are
+   reserved and not wired in V1, so no dark theme block or media query is emitted.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Shared spacing (4px base) */
+  --fp-space-0: 0;
+  --fp-space-1: 2px;
+  --fp-space-2: 4px;
+  --fp-space-3: 8px;
+  --fp-space-4: 12px;
+  --fp-space-5: 16px;
+  --fp-space-6: 20px;
+  --fp-space-7: 24px;
+  --fp-space-8: 32px;
+  --fp-space-9: 40px;
+  --fp-space-10: 48px;
+  --fp-space-11: 64px;
+
+  /* Layout */
+  --fp-gutter: 16px;
+  --fp-content-max: 640px;
+  --fp-home-max: 760px;
+  --fp-measure: 36em;
+
+  /* Shared radius scale */
+  --fp-radius-none: 0;
+  --fp-radius-xs: 2px;
+  --fp-radius-sm: 4px;
+  --fp-radius-md: 8px;
+  --fp-radius-lg: 12px;
+  --fp-radius-xl: 16px;
+  --fp-radius-full: 999px;
+
+  /* Direction B · Margin radius roles */
+  --fp-radius-control: var(--fp-radius-lg);      /* 12px */
+  --fp-radius-card: var(--fp-radius-xl);         /* 16px */
+  --fp-radius-panel: var(--fp-radius-xl);        /* 16px */
+  --fp-radius-tag: var(--fp-radius-md);          /* 8px */
+  --fp-radius-sheet-top: 24px;
+  --fp-radius-listen: var(--fp-radius-full);     /* pill */
+
+  /* Elevation */
+  --fp-e0: none;
+  --fp-e1: 0 1px 2px rgba(15, 20, 25, 0.1), 0 1px 3px rgba(15, 20, 25, 0.06);
+  --fp-e2: 0 8px 24px rgba(15, 20, 25, 0.16);
+
+  /* Touch */
+  --fp-touch-min: 44px;
+  --fp-touch-primary: 48px;
+  --fp-touch-listen: 48px;
+  --fp-hotspot-min: 44px;
+  --fp-checkbox-row-min: 56px;
+  --fp-filter-chip-min: 44px;
+  --fp-touch-gap: 8px;
+
+  /* Motion — Direction B motif: swipe & underline; no bounce */
+  --fp-dur-instant: 0ms;
+  --fp-dur-press: 80ms;
+  --fp-dur-fast: 120ms;
+  --fp-dur-base: 160ms;
+  --fp-dur-medium: 240ms;
+  --fp-dur-slow: 320ms;
+  --fp-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --fp-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --fp-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Z-index */
+  --fp-z-base: 0;
+  --fp-z-header: 10;
+  --fp-z-action: 20;
+  --fp-z-banner: 30;
+  --fp-z-scrim: 35;
+  --fp-z-sheet: 40;
+  --fp-z-toast: 50;
+  --fp-z-skip: 60;
+
+  /* Typography — system-first; body + Hindi body use system fonts (0 KB) */
+  --fp-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari",
+    "Devanagari Sangam MN", Arial, sans-serif;
+  --fp-font-mono: ui-monospace, "SF Mono", "Roboto Mono", "Cascadia Mono",
+    Menlo, Consolas, monospace;
+  /* Direction B display stack: Newsreader 600 (Latin) + Noto Serif Devanagari 600 */
+  --fp-font-display: "Newsreader", "Noto Serif Devanagari", Georgia,
+    "Times New Roman", serif;
+
+  --fp-fs-display: 2rem;
+  --fp-fs-h1: 1.75rem;
+  --fp-fs-h2: 1.375rem;
+  --fp-fs-h3: 1.125rem;
+  --fp-fs-body-lg: 1.1875rem;
+  --fp-fs-body: 1.0625rem;
+  --fp-fs-sm: 0.9375rem;
+  --fp-fs-xs: 0.875rem;
+  --fp-fs-number: 1.5rem;
+
+  --fp-lh-display: 1.15;
+  --fp-lh-h1: 1.2;
+  --fp-lh-h2: 1.3;
+  --fp-lh-h3: 1.35;
+  --fp-lh-body-lg: 1.55;
+  --fp-lh-body: 1.55;
+  --fp-lh-sm: 1.5;
+  --fp-lh-xs: 1.45;
+
+  --fp-fw-regular: 400;
+  --fp-fw-semibold: 600;
+  --fp-fw-bold: 700;
+
+  /* Direction B · Margin — LIGHT palette (active, V1) */
+  --fp-bg: #f7f5ef;
+  --fp-surface: #ffffff;
+  --fp-surface-sunken: #efece2;
+  --fp-text: #16233b;
+  --fp-text-muted: #4b5a73;
+  --fp-border: #ddd8cb;
+  --fp-border-strong: #857f6f;
+  --fp-primary: #1a4b9c;
+  --fp-primary-hover: #143a7a;
+  --fp-on-primary: #ffffff;
+  --fp-accent: #0f6b5b;
+  --fp-on-accent: #ffffff;
+  --fp-highlight: #ffe066;
+  --fp-on-highlight: #16233b;
+  --fp-danger: #b42318;
+  --fp-danger-soft: #fce7e4;
+  --fp-on-danger-soft: #9e1f15;
+  --fp-success: #0f6b5b;
+  --fp-success-soft: #dcefea;
+  --fp-on-success-soft: #0c594c;
+  --fp-info: #1a4b9c;
+  --fp-info-soft: #e7eef9;
+  --fp-on-info-soft: #173e82;
+  --fp-warning-bg: #fff1c2;
+  --fp-on-warning-bg: #7a4a00;
+  --fp-focus: #0b63ce;
+  --fp-scrim: rgba(10, 15, 20, 0.55);
+}
+
+@media (min-width: 360px) { :root { --fp-gutter: 20px; } }
+@media (min-width: 768px) {
+  :root {
+    --fp-gutter: 24px;
+    --fp-fs-display: 2.75rem;
+    --fp-fs-h1: 2.25rem;
+    --fp-fs-h2: 1.625rem;
+  }
+}
+@media (min-width: 1024px) { :root { --fp-gutter: 32px; } }
+
+/* Devanagari reading overrides — apply to :lang(hi) text. Never letter-space
+   or italicise Devanagari; body steps up one size and opens line-height. */
+:lang(hi) {
+  --fp-fs-body: 1.125rem;
+  --fp-fs-sm: 1rem;
+  --fp-fs-xs: 0.875rem;
+  --fp-lh-display: 1.3;
+  --fp-lh-h1: 1.4;
+  --fp-lh-h2: 1.45;
+  --fp-lh-h3: 1.5;
+  --fp-lh-body-lg: 1.65;
+  --fp-lh-body: 1.75;
+  --fp-lh-sm: 1.65;
+  --fp-lh-xs: 1.6;
+  letter-spacing: 0;
+}
