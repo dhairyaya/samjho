@@ -1,11 +1,13 @@
-# FormPilot — V1 Product Spec
+# Samjho — V1 Product Spec
 
-Status: **APPROVED and FROZEN v3 · 29 Dec 2026**
+Status: **APPROVED and FROZEN v3 · 29 Dec 2026** (post-approval owner amendment recorded 29 Dec 2026 — see §0.5)
 Approved by: **Dhairya Pratap Solanki**, Owner · 29 Dec 2026
 Author: Griller · Owner: Dhairya Pratap Solanki
+Working name: **Samjho** (Devanagari: **समझो**) — provisional until the owner confirms name availability and trademark.
+Working tagline: **Samjho. Check. Then go.** — provisional; no Hindi tagline variant is invented (any Hindi variant waits for the fluent Hindi reviewer).
 Supersedes: earlier drafts of 29 Dec 2026 (v1, v2)
 Target launch: **17 Jan 2027 — a quality-gated target only.** V1 launches only when the gates in §11 pass; the owner sets the final launch date at go/no-go (§12). Quality is never traded for the date.
-Rules, roles and gates: `docs/ORCHESTRATION.md`. **This file is frozen v3.** Anything not in it is Later. Future new ideas go to Later via `docs/TASKS.md`; changing V1 requires a new approved spec revision.
+Rules, roles and gates: `docs/ORCHESTRATION.md`. **This file is frozen v3; §0.5 records the owner-approved name, tagline and design amendment without unfreezing scope.** Anything not in it is Later. Future new ideas go to Later via `docs/TASKS.md`; changing V1 requires a new approved spec revision.
 
 Now that v3 is approved and frozen, the orchestrator and design reconcile `docs/TASKS.md`, `docs/ORCHESTRATION.md`, `docs/DESIGN.md` and `docs/FLOWS.md` to this file; this spec edits none of them. No app code has been written.
 
@@ -14,6 +16,8 @@ Now that v3 is approved and frozen, the orchestrator and design reconcile `docs/
 ## 0. Approval block — APPROVED and FROZEN 29 Dec 2026
 
 Owner approved and froze this v3 on **29 Dec 2026**. D1–D5 are recorded (§0.2), Q1–Q4 are resolved (§0.3), and D6–D8 remain open as scheduled (§0.4). Design can proceed on this frozen spec. This v3 replaces v2's "no launch date" and earlier workflow options with the owner's exact three-feature V1 and brings back 17 Jan 2027 as a **target** under a quality-first rule. Future new ideas go to Later via `docs/TASKS.md`; any change to V1 requires a new approved spec revision.
+
+**Post-approval owner amendment (29 Dec 2026):** the owner approved the working name **Samjho** (समझो), working tagline **Samjho. Check. Then go.**, and the design/build decisions recorded in §0.5. This is an amendment recorded against frozen v3; D1–D5, Q1–Q4, the `[Real Name]` / `[your-real-email]` placeholders and D6–D8 status are unchanged.
 
 ### 0.1 What changed in v3
 
@@ -59,11 +63,29 @@ Owner approved and froze this v3 on **29 Dec 2026**. D1–D5 are recorded (§0.2
 - Earlier open D9–D13 and v1's "must-cut to hit 17 Jan" package — withdrawn, replaced by Q1–Q4 and §12.4.
 - Earlier multi-workflow V1 scopes, Aadhaar/PAN/Passport in V1, field glossary, per-workflow Form Help, standalone Fee & Scam Guard, scheme translator, Share, checklist/scheme audio, and the earlier launch date — all gone from V1.
 
+### 0.5 Post-approval owner amendment (29 Dec 2026)
+
+These owner-approved decisions amend the frozen v3 without changing V1 scope, D1–D5, Q1–Q4, placeholders or D6–D8 status.
+
+| Topic | Recorded decision |
+|---|---|
+| **Working name** | **Samjho** (Devanagari: **समझो**) — provisional until the owner confirms availability and trademark. All product references use Samjho. |
+| **Working tagline** | **Samjho. Check. Then go.** — provisional. No additional translation is invented; any Hindi tagline variant waits for the fluent Hindi reviewer's sign-off. |
+| **Single brand config** | The app name, tagline, and PWA manifest `name` / `short_name` come from **one config source** consumed by the UI header, PWA manifest, page metadata and About. Renaming or changing the tagline must require editing only that one source — no scattered app-name or tagline strings. No framework or file path is prescribed. |
+| **Design direction** | **Direction B (Margin)** is chosen. |
+| **Dark palettes** | Dark palettes are reserved but **not wired** in V1; dark mode remains Later. |
+| **Fonts** | Self-hosted fonts are capped at **90 KB total** with system fallbacks. |
+| **Brand mark / wordmark / tagline** | Provisional pending the owner's name availability and trademark check. |
+| **Hindi drafting and review** | Hindi drafts may proceed, but **no Hindi text ships** until the fluent Hindi reviewer signs off (D1, G3). The reviewer placeholder `[Real Name]` still applies. |
+| **UI copy and counts** | UI copy must **not hard-code cheque-field or scheme counts** anywhere; it describes the feature, so a P1 field trim or scheme-card change needs no copy edit. |
+| **Share and export** | No share button and no image export in V1; both remain Later. |
+| **Cheque illustration** | Clearly marked as **SAMPLE** and contains no real bank name, logo, account details, customer name, signature or security-feature mimicry (see §4.2, G4). |
+
 ---
 
 ## 1. Verdict
 
-V1 is now the smallest version of FormPilot: **three features**. One visit checklist (open your first bank account), one object explained properly (a blank cheque), and five scheme cards with the catch attached. Everything else is Later. That is the right cut: it is buildable and verifiable by one content owner plus one Hindi reviewer, and it puts the effort into accuracy rather than breadth.
+V1 is now the smallest version of Samjho: **three features**. One visit checklist (open your first bank account), one object explained properly (a blank cheque), and five scheme cards with the catch attached. Everything else is Later. That is the right cut: it is buildable and verifiable by one content owner plus one Hindi reviewer, and it puts the effort into accuracy rather than breadth.
 
 Quality comes before 17 Jan. The date is a real target with a real schedule (§12), not a reason to skip verification, Hindi review, audio QA, accessibility, offline tests, or the 10-tester round. If the gate dates slip, the owner uses §12.4 P1–P2 if they choose to, or moves the date.
 
@@ -112,7 +134,7 @@ Saved ticks (local only) and the Before / At the bank / After structure earn the
 
 ### 2.4 Why would they send it to a friend?
 
-In V1, they would not — **there is no share feature**. That is a deliberate consequence of "exactly three features": spreading depends on word of mouth and the owner's networks, and sharing cannot be measured. Text and image share are Later (§3.2); share text is the first Later candidate.
+In V1, they would not — **there is no share feature or image export**. That is a deliberate consequence of "exactly three features": spreading depends on word of mouth and the owner's networks, and sharing cannot be measured. Text share and image export are Later (§3.2); share text is the first Later candidate.
 
 ### 2.5 What do they use today?
 
@@ -142,7 +164,7 @@ V1 is **three features on one static PWA** plus two support pages. Nothing else 
 | # | Feature | What ships in V1 | Route |
 |---|---|---|---|
 | **a** | **First Bank Account — Visit-Ready Guided Checklist** | One workflow. Short reality check; 6–8 steps across Before you go / At the bank / After you leave; KYC Bag Check of 8–12 items with local-only ticks; official fees (2–4 rows); scam/OTP red flags (3–5 behaviours) and a complaint route; sources footer. EN + HI Devanagari text. No separate Fee & Scam Guard. (§4.1) | `/checklist` |
-| **b** | **Interactive Cheque Walkthrough** | An original illustrated drawing of a **blank** bank cheque (SVG), not a scan and not a real form; 8 tappable fields; short plain-language tips in English and Hindi (Devanagari); pre-rendered audio in English and natural Hinglish for every tip; keyboard, screen-reader and touch accessible; works offline; no inputs. No bank branding. (§4.2) | `/cheque` |
+| **b** | **Interactive Cheque Walkthrough** | An original illustrated drawing of a **blank** bank cheque (SVG), not a scan and not a real form; clearly marked **SAMPLE**; 8 tappable fields; short plain-language tips in English and Hindi (Devanagari); pre-rendered audio in English and natural Hinglish for every tip; keyboard, screen-reader and touch accessible; works offline; no inputs. No real bank name, logo or account details. (§4.2) | `/cheque` |
 | **c** | **Lean Scheme Decoder** | Exactly 5 schemes from static JSON. Each verified card shows who it helps, actual benefit, fine-print catch, verified official source link and date verified. Age, gender and status filter runs entirely on-device. No answers stored or sent; no eligibility guarantee. UNVERIFIED facts are hidden by a hard build and render rule. (§4.3) | `/schemes` |
 
 **Support pages, not features:** `/` (home, links to the three features) and `/about` (who made it, how verification works, corrections contact, licences, "not a government website"). A 404 falls back to `/`. Both are described in §5.
@@ -150,7 +172,7 @@ V1 is **three features on one static PWA** plus two support pages. Nothing else 
 **Boundaries fixed for V1:**
 - The checklist owns KYC/bag check, official fees and scam/OTP red flags **inside itself**; there is no separate Fee & Scam Guard feature.
 - Audio exists **only on the cheque walkthrough**; the checklist and scheme cards are text-only (audio elsewhere is Later).
-- No share button, no accounts, no text inputs, no uploads, no personal IDs stored.
+- No share button or image export, no accounts, no text inputs, no uploads, no personal IDs stored.
 - The Scheme Decoder checks only age, gender and status. Income, category, course, state, institution and dates stay as visible catches, not filters.
 
 ### 3.2 LATER — everything outside the three features
@@ -168,9 +190,9 @@ Everything below is **Later**. It is not designed, built, tested, linked or prom
 | **Extra cheque fields** | `or-bearer`, `crossing-types`, `date-rules`, `cts-strip` (research ideas, not in V1). |
 | **Cheque extras** | Depositing a cheque, clearing times, bounce consequences, cheque-book requests, UPI setup, a "fill a practice cheque" exercise. |
 | **Audio beyond the cheque walkthrough** | Checklist steps, Bag Check, fee block, scheme cards; audio in languages other than English and Hindi. |
-| **Share and growth** | Checklist text share, scheme share, image cards, referral, custom install prompt/onboarding. |
+| **Share and growth** | Checklist text share, scheme share, image cards/image export, referral, custom install prompt/onboarding. |
 | **Scheme Decoder extras** | More than 5 schemes; PM Vidyalaxmi and other candidates; saved schemes; deadline tracking or reminders; state/category/course/income filters; per-scheme routes or titles; scheme audio; application help; eligibility assessment; personalised recommendations. |
-| **General extras** | Search; dark mode/themes; extra languages beyond English and Hindi; print/PDF export; in-app feedback form (V1 uses the monitored email); custom analytics events or outcome tracking (V1 is page views only); offline sync queue. |
+| **General extras** | Search; dark mode/themes (dark palettes reserved but not wired in V1); extra languages beyond English and Hindi; print/PDF export; in-app feedback form (V1 uses the monitored email); custom analytics events or outcome tracking (V1 is page views only); offline sync queue. |
 
 **Nothing from earlier drafts is half-in.** Extra cheque fields are Later, not "pending a date"; the scheme count stays at exactly 5.
 
@@ -196,7 +218,7 @@ Everything below is **Later**. It is not designed, built, tested, linked or prom
 - **Visit workflows:** down from four (or three) to **one** — first bank account. Aadhaar Update, PAN and Passport are not in V1.
 - **Guard depth:** no standalone Fee & Scam Guard, extended red-flag library or per-task complaint guides. The one checklist keeps a short, bounded fee-and-refusal block plus its complaint route.
 - **Form help:** no field glossary, no form walkthroughs, no form-filling practice. The cheque drawing is the only interactive explainer.
-- **Reach:** no share button, so spread is word of mouth only and cannot be measured in-app.
+- **Reach:** no share button or image export, so spread is word of mouth only and cannot be measured in-app.
 - **Audio:** only the cheque walkthrough has audio; checklist and scheme cards are text-only.
 - **Schemes:** 5 only (text-only), no saved schemes, alerts, application help or filters beyond age/gender/status.
 - **Finishing extras:** no search, dark mode, extra languages, custom install prompt or in-app feedback form.
@@ -236,8 +258,8 @@ Everything below is **Later**. It is not designed, built, tested, linked or prom
 **What it is.** An original illustrated drawing of a **blank** bank cheque (SVG), not a scan and not a real form. The user taps a field, or its button in the list below the drawing, and reads or hears a short plain-language tip: what the field is, what to check before signing or handing it over, and one common mistake. Tips are in English and Hindi (Devanagari); audio is in English and natural Hinglish (§4.4). This is the only interactive explainer in V1 and the only feature with audio.
 
 **Drawing rules.**
-- Made for this project and credited in About. No scans, no tracing of a real cheque, no bank name, branch, logo, stamp or security-feature mimicry. Layout follows a typical Indian cheque, but is schematic; field tips carry the facts, not the drawing.
-- The cheque is drawn **blank** (no filled payee or amount). Any pre-printed sample numbers (cheque number, MICR band) are obviously fictional, not a real account or person. No real-looking signature or real bank details. The drawing carries a visible **"Sample — not a real cheque"** label, and the page says: "This is a drawing to learn from. It is not a real cheque or a bank's form. Layout varies by bank."
+- Made for this project and credited in About. No scans, no tracing of a real cheque, no real bank name, branch, logo, account details, customer name, stamp or security-feature mimicry. Layout follows a typical Indian cheque, but is schematic; field tips carry the facts, not the drawing.
+- The cheque is drawn **blank** (no filled payee or amount) and clearly marked **SAMPLE** with a visible **"Sample — not a real cheque"** label. Any pre-printed sample numbers (cheque number, MICR band) are obviously fictional, not a real account or person. No real-looking signature or real bank details. The page says: "This is a drawing to learn from. It is not a real cheque or a bank's form. Layout varies by bank."
 - Nothing on the drawing is a link to a bank, and no field collects input.
 
 **Fields — 8 required in V1.** Each field's tip ships only when its text is verified, Hindi-reviewed and its audio clip has passed QA.
@@ -333,14 +355,16 @@ The four further field ideas listed in §3.2 are Later. Q1 is resolved: this 8-f
 |---|---|---|---|
 | `/` | **Home** (support page) | One-line what-this-is, language toggle, three feature cards (Checklist, Cheque walkthrough, Scheme Decoder) with one-line descriptions, About link, "Independent guide. Not a government website." | A feature card renders only when that feature is complete and available; at launch all three are. No "coming soon". No custom install prompt (browser install only). |
 | `/checklist` | **Guided checklist** | All §4.1 sections: reality check, steps, Bag Check with ticks, official fees, scam/OTP red flags + complaint route, sources footer. | Text only; no audio; no text inputs. |
-| `/cheque` | **Cheque walkthrough** | SVG blank cheque with "Sample — not a real cheque" label, 8 field hotspots, field button list, tip panel with Listen + Close, sources footer. | No inputs; no autoplay; works offline. |
+| `/cheque` | **Cheque walkthrough** | SVG blank cheque clearly marked SAMPLE with visible "Sample — not a real cheque" label, 8 field hotspots, field button list, tip panel with Listen + Close, sources footer. | No inputs; no autoplay; works offline; no real bank name, logo or account details. |
 | `/schemes` | **Scheme Decoder** | Age/gender/status filter, result groups, "Show all schemes", 5 cards that expand in place with who/benefit/catch/official link/date verified, fixed disclaimer. | Filter state memory-only; no per-scheme route. |
-| `/about` | **About** (support page) | What FormPilot is and is not; how verification works ("we hide anything we cannot verify" — described in plain language, never with an "UNVERIFIED" label); corrections contact `[your-real-email]`; Hindi reviewer `[Real Name]` once confirmed; licences/credits (SVG, audio model/voice, fonts); plain-language privacy summary; under-18 note. | Not a government website; no "official" claims; no form. |
+| `/about` | **About** (support page) | What Samjho is and is not; how verification works ("we hide anything we cannot verify" — described in plain language, never with an "UNVERIFIED" label); corrections contact `[your-real-email]`; Hindi reviewer `[Real Name]` once confirmed; licences/credits (SVG, audio model/voice, fonts); plain-language privacy summary; under-18 note. | Not a government website; no "official" claims; no form. |
 
 **404:** static fallback to `/`. Unknown routes do not expose content.
 
 **Global chrome.**
-- **Header:** "FormPilot" wordmark (no "Aadhaar", no emblem), Home / About links, language toggle **English / हिंदी**. No search, no account, no share, no menu clutter.
+- **Header:** **Samjho** wordmark and working tagline **Samjho. Check. Then go.** where shown (both read from the single brand config; provisional, §0.5), no "Aadhaar", no emblem, Home / About links, language toggle **English / हिंदी**. No search, no account, no share, no menu clutter.
+- **Single brand config:** the app name/tagline and PWA manifest `name` / `short_name` come from one config source consumed by the UI header, PWA manifest, page metadata and About. Renaming or changing the tagline must require editing only that one source. Hindi tagline variants wait for the fluent Hindi reviewer.
+- **UI copy:** never hard-codes cheque-field or scheme counts; it describes the feature, so a P1 field trim or scheme-card change needs no copy edit.
 - **Footer:** "Independent guide. Not a government website.", About link, corrections contact on About. Per-feature sources footer with "Checked [date] from N official sources".
 - **Language:** English default; toggle switches all UI and content, updates `<html lang>`, and persists only as `fp:lang`. Audio language follows the toggle. Hindi text is Devanagari; Hinglish is spoken audio only.
 - **Offline banner:** when the browser is offline, a small non-blocking banner says "Offline — showing your saved copy." Outbound links explain they need internet and show the URL as selectable text.
@@ -410,8 +434,8 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 - **Recheck windows (defaults, set per item by the verifier):** fees, official URLs, scheme facts and scheme rules: **30 days**; steps, KYC items, red flags, complaint links and cheque tips: **90 days**. Weekly automated link checking reports broken or moved URLs to the owner.
 - **At build:** a release fails if any shipped item is past `recheckBy`, any source link fails, or a source link check is older than 7 days.
 - **At runtime (cached/offline copies):** the page compares the device date with each item's `recheckBy`; expired items are not shown. Users never see stale content alongside a warning — stale means hidden.
-  - **Cheque:** expired fields are hidden from drawing controls and the list. If fewer than 6 fields remain, the walkthrough route and Home card are hidden (direct URL shows a neutral notice, no stale tips). Copy never promises "8 fields".
-  - **Schemes:** an expired card is hidden. If fewer than 3 verified cards remain, `/schemes` and its Home card are hidden (direct URL shows a neutral notice). Copy never promises "5 schemes" to users.
+  - **Cheque:** expired fields are hidden from drawing controls and the list. If fewer than 6 fields remain, the walkthrough route and Home card are hidden (direct URL shows a neutral notice, no stale tips). UI copy never hard-codes field counts.
+  - **Schemes:** an expired card is hidden. If fewer than 3 verified cards remain, `/schemes` and its Home card are hidden (direct URL shows a neutral notice). UI copy never hard-codes scheme counts.
   - **Checklist:** expired items are hidden. If steps <6, bag items <8, fee rows <2, red flags <3, or the complaint route is missing, the checklist route and Home card are hidden (direct URL shows a neutral notice).
   - **Neutral notice:** "Some details are being re-checked, so they are hidden until verified. Check the official source or come back later." No stale fact, no count, no placeholder.
   - **Home:** cards and links exist only for available features.
@@ -470,12 +494,12 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 ### 7.5 Outbound links and third parties
 
 - Outbound links exist for scheme official sources, checklist source/complaint pages, and About's official references. Only verified official URLs from the registry; no third parties, blogs, affiliates, shorteners or open redirects; no tracking parameters added.
-- Each external link opens in a new tab with `rel="noopener noreferrer"`, shows the destination domain, and is labelled "opens the official portal in a new tab". The surrounding text says "You are leaving FormPilot — an official portal opens in a new tab."
+- Each external link opens in a new tab with `rel="noopener noreferrer"`, shows the destination domain, and is labelled "opens the official portal in a new tab". The surrounding text says "You are leaving Samjho — an official portal opens in a new tab."
 - No third-party fonts, scripts (except the Cloudflare analytics beacon), embeds, maps, video or social widgets.
 
 ### 7.6 Independent trust stance (D4)
 
-- FormPilot is an independent guide. It is not a government website and is not affiliated with any government body, bank, scheme or portal. No government emblems or logos, no bank or scheme logos, no "official" claims about FormPilot. "Official source" refers to the linked government/authority page, not to FormPilot.
+- Samjho is an independent guide. It is not a government website and is not affiliated with any government body, bank, scheme or portal. No government emblems or logos, no bank or scheme logos, no "official" claims about Samjho. "Official source" refers to the linked government/authority page, not to Samjho.
 - "Aadhaar" never appears in the brand, logo or domain. No payments, ads, sponsors or affiliate links. No "best bank" or "best scheme" picks. Informational only — not legal, financial or tax advice.
 - About names who runs it (Dhairya Pratap Solanki, with the Hindi reviewer `[Real Name]` once filled), explains verification and the hide rule in plain language (without printing an "UNVERIFIED" label), lists licences and credits, and gives the monitored corrections email `[your-real-email]`. Corrections hide a disputed item via rebuild (target ≤48h) and then re-verify; the official cyber-fraud route (1930 / cybercrime.gov.in) is shown where verified.
 
@@ -483,7 +507,7 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 
 ## 8. Offline-ready PWA
 
-- **Shape:** static PWA — web app manifest (name FormPilot, icons, `display: standalone`, `start_url: "/"`, language), service worker, and static hosting. No backend, no server rendering, no offline mutation queue. Installed via the browser's normal install UI; no custom install prompt or card.
+- **Shape:** static PWA — web app manifest (`name` / `short_name` from the single brand config; working name Samjho, icons, `display: standalone`, `start_url: "/"`, language), service worker, and static hosting. The same config feeds the UI header, page metadata and About; no scattered app-name/tagline strings. No backend, no server rendering, no offline mutation queue. Installed via the browser's normal install UI; no custom install prompt or card.
 - **Browser floor:** current Android Chrome/Edge/Firefox and desktop browsers; iOS/iPadOS Safari 16.4+. Without service-worker support the app still works online and ticks still save locally; it simply does not promise offline use.
 - **What is cached and when:**
   - On first online load, the service worker precaches the app shell for all five routes, the CSS/JS/icons, the verified content JSON, and the cheque SVG (text-first; no audio yet). Offline navigation to any route works because all shells are precached; a navigation fallback serves `/`.
@@ -498,7 +522,7 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
   - Scheme Decoder: all verified cards, filter and groups work in memory; official link taps show the offline message and the URL as selectable text.
   - Analytics beacon: skipped offline, nothing queued.
 - **Storage eviction:** if the browser evicts audio (or any cache), text content re-caches on next online load; missing audio is reported per §4.4. If content cache is evicted, the app needs one online open again.
-- **Budgets and performance:** first-load HTML + CSS + JS + content + SVG + icons **≤500 KB gzipped** (excluding audio); audio **≤3 MB** for 16 clips; total initial offline cache **≤4 MB**. Lab target on a mid-range Android profile with throttled 4G: LCP ≤2.5 s, CLS ≤0.1. No blocking web fonts; system font stack or small self-hosted fonts only. Text renders before audio caching starts.
+- **Budgets and performance:** first-load HTML + CSS + JS + content + SVG + icons **≤500 KB gzipped** (excluding audio); audio **≤3 MB** for 16 clips; total initial offline cache **≤4 MB**. Self-hosted fonts, if any, total **≤90 KB** with system fallbacks; no blocking web-font loads. Lab target on a mid-range Android profile with throttled 4G: LCP ≤2.5 s, CLS ≤0.1. Text renders before audio caching starts.
 - **PWA test:** G9 (§11) verifies installability, offline access after one online visit per feature and one `/cheque` visit, updates, language switch offline, outbound-link fallback, and budgets.
 
 ---
@@ -517,7 +541,7 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 - SVG has an accessible name and short description and is treated as an image; hotspots are `aria-hidden`, not focusable, and used only for pointer/touch. The field button list below is the single keyboard/screen-reader control set, in reading order, with 44 px targets.
 - Each field button is a real `<button>` with `aria-expanded` and `aria-controls` pointing at the tip panel. Activating one opens the panel; focus stays on the button; the panel follows the list in DOM order with a heading linked by `aria-labelledby`; a polite live region announces only "Tip opened: [field name]"; the selected field has an outline plus a visible "Selected" text marker. Pressing Close (or Escape) closes the panel and keeps/returns focus to the same button. No focus trap. Only one tip open at a time.
 - The tip panel contains the full tip text (the transcript), the Listen control and Close. Listen is labelled with action and language (e.g. "Listen to tip — English"); it uses a keyboard-operable player with visible pause/stop, never autoplays, and never hides the text behind the audio. If audio is missing, the transcript remains and the message is announced.
-- The "Sample — not a real cheque" label is real text, not baked only into the SVG.
+- The SAMPLE marker is visible as the real text label "Sample — not a real cheque", not baked only into the SVG.
 
 **Checklist.**
 - Each section is a heading; Bag Check groups use `<fieldset>`/`<legend>` with native checkboxes and full-label hit areas; tick state is exposed by the native control (`checked`). Reset is a button with an accessible name; a polite message confirms "Ticks cleared".
@@ -549,17 +573,18 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 | R5 | **Post-launch staleness** (scheme rules, fees, links change) | Old facts are worse than no facts. | `recheckBy` per item; build fails on expiry; runtime hides expired items and features below floors; weekly link check; D7 cadence. | G9, G12; monthly ops |
 | R6 | **A scheme cannot be verified before freeze** | A partial decoder breaks "exactly 5" and the hidden rule forbids shipping the card. | No partial/unverified card. Owner approves a replacement by a new spec revision if there is time, or the decoder is held and launch waits. | G6; Q1 resolved |
 | R7 | **Audio fails QA, is mispronounced, or uses an unlicensed voice** | Audio is a core part of feature (b); a bad clip erodes trust. | Pre-rendered Kokoro-82M (Apache-2.0) or self-recorded; 16 clips (12 under P1); human QA by owner + `[Real Name]`; transcripts always visible; 6 Jan cut; Q2 default hold; D5 fallback only with owner's explicit written sign-off. | G4; Q2 resolved |
-| R8 | **Cheque illustration mistaken for a real cheque, or misused** | Fraud risk; users may copy layout/values; bank layout varies. | Blank sample drawing, no real bank details/logos/security marks, visible "Sample — not a real cheque" label and disclaimer, tips stress never signing blank cheques, no scan realism; design review. | Design review; G4 |
+| R8 | **Cheque illustration mistaken for a real cheque, or misused** | Fraud risk; users may copy layout/values; bank layout varies. | Blank drawing clearly marked SAMPLE with visible "Sample — not a real cheque" label; no real bank name, logo, account details, customer name, signature or security marks; disclaimer; tips stress never signing blank cheques; no scan realism; design review. | Design review; G4 |
 | R9 | **Under-18 safety and privacy** | Minors may use a shared phone; scam risk is high; no consent or data process exists. | No accounts/chat/uploads/payments/ads; filter answers memory-only; ticks local with Reset note; scam/OTP red flags; official links only with external notice; under-18 copy review; testers 18+. | G7, G10; §7.3 |
 | R10 | **Checklist scope creep** into a full guide, field glossary, form help or separate Fee & Scam Guard | Blows the three-feature limit and the schedule. | Fixed sections and caps (6–8/8–12/2–4/3–5); everything else in §3.2 Later; changes need a new spec revision. | G5; owner |
 | R11 | **Data cost / slow load on prepaid 4G** | 3 MB audio on page load would hurt first use. | Audio cached only when `/cheque` is opened; text renders first; 500 KB text and 3 MB audio budgets; no blocking fonts; performance check. | G9; budget |
-| R12 | **Users think FormPilot is a government or bank site** | Trust and liability confusion. | D4 wording everywhere, no emblems/logos, "not a government website" in footer/About, "official portal" used only for external destinations, external-link notice. | Design/content review |
+| R12 | **Users think Samjho is a government or bank site** | Trust and liability confusion. | D4 wording everywhere, no emblems/logos, "not a government website" in footer/About, "official portal" used only for external destinations, external-link notice. | Design/content review |
 | R13 | **Link rot / moved official pages** | Broken "verified" links destroy credibility. | Official-domain allowlist, prefer stable landing pages, link check at build + weekly, verified date shown, offline URL text, stale hidden. | G1, G6; weekly ops |
-| R14 | **No share button limits reach and word-of-mouth cannot be measured** | Fewer users hear about it; no viral loop. | Accepted trade for three features; share is first Later candidate; no growth metrics invented; word of mouth only. | Accepted |
+| R14 | **No share button or image export limits reach and word-of-mouth cannot be measured** | Fewer users hear about it; no viral loop. | Accepted trade for three features; share and image export are first Later candidates; no growth metrics invented; word of mouth only. | Accepted |
 | R15 | **Local ticks on a shared phone hint at documents held** | Someone else using the phone could see ticks. | Ticks hold only document-type ids; Reset control; in-page note; never sent; no sensitive values. | G7; §6.5 |
 | R16 | **Accessibility regressions in dynamic panels / live regions** | Core audience uses phones with TalkBack; dynamic UI is where a11y breaks. | Field buttons as the only tab path; explicit aria wiring; native controls; axe + keyboard + screen-reader gates; blockers stop launch. | G8 |
 | R17 | **Static site cannot retract wrong content instantly** | A reported error stays live until rebuild. | Rebuild/redeploy on report (target ≤48h, hide first then verify); runtime date hiding; backups of prior verified build; corrections email monitored. | D7; ops |
 | R18 | **Single-person ownership bus factor** | Owner illness or absence stalls verification and corrections. | Items auto-hide at `recheckBy`; written source registry + verified dates let another reviewer continue; owner documents process in `docs/TASKS.md`. | Ops; D7 |
+| R19 | **Working name/tagline is provisional and not yet trademark-checked** | Renaming late could scatter old strings across UI, manifest, metadata and About. | Single brand config drives name/tagline/manifest names/metadata/About; owner confirms name availability and trademark before launch; rename is a one-source change. | Owner; brand-config test |
 
 ---
 
@@ -574,15 +599,15 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 | **G1 Content verified** | 100% of shipped items have `status: "verified"`, at least one source in the registry, `verifiedBy`, `verifiedOn`, unexpired `recheckBy`, and `hiReviewedBy` where Hindi is shown. All sources are official, on HTTPS, and returned OK in a link check ≤7 days old. | Validator report, link-check report, content inventory. |
 | **G2 UNVERIFIED hidden** | Validator, allowlist build, render guard and negative tests pass (§6.3). Built HTML/JS/JSON contain no `"status": "unverified"` and none of `UNVERIFIED`, `TODO`, `TBD`, `lorem`, `placeholder`, "coming soon". An unverified fixture renders an empty DOM. No unverified field, item or card is reachable; no badge/placeholder UI exists. | CI logs, test results, manual spot check of built bundle. |
 | **G3 Hindi reviewed** | Every shipped Hindi string is Devanagari and reviewed by the named reviewer (`[Real Name]` replaced with the actual name, not a placeholder), with `hiReviewedBy` recorded; UI strings included; Hinglish audio scripts approved. No unreviewed machine-only Hindi. | Source registry, reviewer sign-off note. |
-| **G4 Cheque walkthrough + audio** | 8/8 fields (or 6/6 under an owner-invoked P1) have verified EN + HI text, the crossing/payee tips cover striking out "OR BEARER" where printed, the blank-cheque SVG obeys §4.2 (sample label, no branding), and 16/16 (or 12/12) audio clips are QA-signed by owner (English) and `[Real Name]` (Hinglish), listed in the manifest, with licence recorded and total ≤3 MB. Listen works per language, never autoplays, transcript is visible. Alternatively a written owner sign-off invokes the D5 fallback (text-only, all Listen controls removed, this gate amended in writing). | Audio manifest + QA notes, design review, audio test. |
+| **G4 Cheque walkthrough + audio** | 8/8 fields (or 6/6 under an owner-invoked P1) have verified EN + HI text, the crossing/payee tips cover striking out "OR BEARER" where printed, the blank-cheque SVG obeys §4.2 (clearly marked SAMPLE, no real bank name, logo or account details), and 16/16 (or 12/12) audio clips are QA-signed by owner (English) and `[Real Name]` (Hinglish), listed in the manifest, with licence recorded and total ≤3 MB. Listen works per language, never autoplays, transcript is visible. Alternatively a written owner sign-off invokes the D5 fallback (text-only, all Listen controls removed, this gate amended in writing). | Audio manifest + QA notes, design review, audio test. |
 | **G5 Checklist** | Content within caps and at or above floors: 6–8 steps, 8–12 bag items, 2–4 official fee rows, 3–5 red flags, ≥1 complaint route, sources complete. KYC lists document types only (no numbers). Scam/OTP red flags are inside the checklist. Ticks persist and reset using `fp:checklist-ticks` only. No text inputs. | Content inventory, functional test. |
 | **G6 Scheme Decoder** | Exactly 5 verified cards for the Q1-approved picks (`pm-usp-csss`, `aicte-pragati`, `eshram`, `pm-internship`, `pmsby`), each with who, benefit, catch, official URL, date verified and verified `fit` rules. Filter unit tests pass; groups use the fixed wording; disclaimer visible; "Show all schemes" always available; no banned verdict wording in filter UI/content headings; filter writes nothing to URL/storage/network; official links pass link check. | Card inventory, unit tests, link check. |
 | **G7 Privacy and security** | No accounts, text/ID inputs or uploads. Network audit shows only static assets, the Cloudflare analytics beacon on page load, and user-initiated outbound links. No app-set cookies. `localStorage` keys are only `fp:lang` and `fp:checklist-ticks`; filter answers are never stored or sent. CSP and security headers verified; permissions policy disables camera/mic/location/payment. Under-18 copy review done. Analytics is cookieless, aggregate page views only, no custom events. | Network/console audit, CSP header test, storage audit, review note. |
 | **G8 Accessibility** | axe-core: zero critical or serious violations on all 5 routes in EN and HI at 320 px and desktop. Manual keyboard-only pass across all three features. TalkBack + VoiceOver smoke tests pass. 200% zoom, 320 px reflow, contrast, reduced motion, focus management, live regions and audio controls verified. No blocker bugs open. | axe reports, manual test notes. |
-| **G9 Offline, PWA and performance** | Installable (manifest + service worker). After one online visit to each feature and one `/cheque` visit, airplane-mode tests pass: checklist content + ticks; cheque tips + all audio clips; scheme filter/cards + language switch; outbound links show message + URL text; update banner works; nothing forbidden is fetched offline. Budgets: text ≤500 KB gzip, audio ≤3 MB (12 clips under P1), total initial cache ≤4 MB. Lab mid-range Android on throttled 4G: LCP ≤2.5 s, CLS ≤0.1. | Offline test record, bundle report, Lighthouse/lab run. |
+| **G9 Offline, PWA and performance** | Installable (manifest + service worker). After one online visit to each feature and one `/cheque` visit, airplane-mode tests pass: checklist content + ticks; cheque tips + all audio clips; scheme filter/cards + language switch; outbound links show message + URL text; update banner works; nothing forbidden is fetched offline. Budgets: text ≤500 KB gzip, audio ≤3 MB (12 clips under P1), self-hosted fonts ≤90 KB total with system fallbacks, total initial cache ≤4 MB. Lab mid-range Android on throttled 4G: LCP ≤2.5 s, CLS ≤0.1. | Offline test record, bundle report, Lighthouse/lab run. |
 | **G10 Userbot verification** | Full functional/regression suite green, link checker green, cross-browser smoke (Android Chrome, iOS Safari 16.4+, desktop) passed, zero open blocker/critical bugs; a11y, privacy, offline findings closed. | Userbot report. |
 | **G11 10-tester round** | 10 target testers (D6), all 18+, consented. **T1 Checklist:** ≥8/10 unaided find what to carry, tick ≥3 items, state one official fee and two red flags. **T2 Cheque:** ≥8/10 unaided open 3 fields including `crossing` and `signature`, explain one tip, and play audio in English and Hinglish. **T3 Schemes:** ≥8/10 unaided filter a persona, name a scheme and one catch, find the official link; **≥9/10 correctly say the decoder does not decide eligibility or guarantee benefits**. **T4:** ≥8/10 would use it before a bank visit or recommend it; 0/10 report seeing an unverified/placeholder claim or being asked for personal details. Offline and low-end Android subset passes. Failed items are fixed (with re-verification, Hindi re-review and audio re-QA if content changes) and retested before pass. | Consent records, notes, task scores. |
-| **G12 Ops ready and go/no-go** | D6, D7 and D8 closed; `[Real Name]` and `[your-real-email]` replaced with actual values (not placeholders); report email tested and monitored; About complete (verification policy, privacy, licences, disclaimers, contact); re-verification calendar scheduled; backup of the verified build kept; owner records go/no-go and final launch date. | Go/no-go note in `docs/TASKS.md`. |
+| **G12 Ops ready and go/no-go** | D6, D7 and D8 closed; `[Real Name]` and `[your-real-email]` replaced with actual values (not placeholders); owner confirms working name availability/trademark status; report email tested and monitored; About complete (verification policy, privacy, licences, disclaimers, contact); re-verification calendar scheduled; backup of the verified build kept; owner records go/no-go and final launch date. | Go/no-go note in `docs/TASKS.md`. |
 
 **Hold rule:** if any gate cannot pass after fixes and retest, launch is held and the owner sets a new date. Invoking P1, P2 or the D5 fallback is a written scope change, not a gate pass. In particular, if comprehension of the scheme disclaimer stays below 9/10 after two copy rounds, the Scheme Decoder does not launch.
 
@@ -593,6 +618,7 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 - Scheme filter logic unit tests: every rule combination, `unspecified` handling, default no-answer state, "Show all schemes"; plus assertions that no filter path touches network, URL, cookies or storage.
 - Storage-key allowlist test and network-request audit; no-text-input audit (only checkboxes, radios, buttons, details/summary).
 - Audio manifest test: exact clip count for the approved field set, QA signatures, licence, duration, total size ≤3 MB.
+- Brand-config test: app name/tagline/manifest `name` and `short_name`/page metadata/About resolve from one config source; no scattered app-name/tagline strings; no hard-coded cheque-field or scheme counts in UI copy; self-hosted font bytes ≤90 KB with system fallbacks.
 - Link check at build and weekly: every shipped official URL must return a valid response; report to owner.
 - Accessibility: axe-core on 5 routes × 2 languages × 2 viewports; keyboard E2E for cheque fields, ticks, filter and cards.
 - Offline/PWA test: precache contents, airplane-mode route/tips/audio/filter/ticks, update banner, no unverified content in cached bundle.
@@ -620,8 +646,8 @@ A user must never see an unverified fact, fee, URL, scheme claim, tip or transla
 
 | Date (2026–27) | Milestone | Exit criterion / owner check |
 |---|---|---|
-| **Tue 29 Dec 2026** | Owner approves and freezes SPEC v3; D1–D5 recorded; Q1–Q4 resolved (29 Dec). | Spec frozen for build/design. |
-| **Wed 30–Thu 31 Dec** | Design/UI/FLOWS reconciled to this spec; source registry seeded; content verification starts; actual Hindi reviewer name entered by 31 Dec (replace `[Real Name]`). | `DESIGN.md` / `FLOWS.md` align; placeholder token replaced with actual name; D6/D7 targets set. |
+| **Tue 29 Dec 2026** | Owner approves and freezes SPEC v3; D1–D5 recorded; Q1–Q4 resolved; post-approval owner amendment recorded (§0.5: working name/tagline + design decisions). | Spec frozen for build/design. |
+| **Wed 30–Thu 31 Dec** | Design/UI/FLOWS reconciled to this spec (Direction B Margin, single brand config, font cap); source registry seeded; content verification starts; actual Hindi reviewer name entered by 31 Dec (replace `[Real Name]`). | `DESIGN.md` / `FLOWS.md` align; placeholder token replaced with actual name; D6/D7 targets set. |
 | **Fri 1–Sun 3 Jan** | Verify all facts, URLs, fees and scheme rules; EN + HI text complete and Hindi-reviewed; fixes. **Content freeze: Sun 3 Jan, 18:00 IST.** | All 3 features at verified launch content with `hiReviewedBy`; sources clean; anything unverified removed. Miss → owner decides P1/P2 by the next morning or holds. |
 | **Mon 4–Wed 6 Jan** | Audio scripts frozen Mon 4 Jan; pre-render/record; English + Hinglish QA. **Audio cut-off: Wed 6 Jan, 18:00 IST.** Build in parallel. | 16/16 clips QA-signed in manifest and ≤3 MB (or 12/12 if P1 was invoked by 4 Jan). Miss → Q2 default hold (fallback only on explicit owner sign-off). |
 | **Mon 4–Sat 9 Jan** | Build the static PWA: 5 routes, validator, allowlist build, render guard, features, PWA/offline, CSP, automated tests. | **RC1 Sat 9 Jan 18:00 IST**: automated gates G1–G9 (userbot items pending) and bundle/performance report. |
@@ -667,10 +693,11 @@ No partial launch, no "beta" with unverified content, no waiting list. The site 
 V1 is done when all of the following are true and G1–G12 pass:
 
 - **Five routes:** `/`, `/checklist`, `/cheque`, `/schemes`, `/about`; 404 falls back to `/`; no other routes.
-- **Three features only:** First Bank Account checklist (within caps/floors, ticks local-only), cheque walkthrough (8 or owner-invoked 6 fields, crossing/payee tips cover striking out "OR BEARER" where printed, blank sample SVG, 16 or 12 QA-passed clips), Scheme Decoder (exactly 5 verified cards for `pm-usp-csss`, `aicte-pragati`, `eshram`, `pm-internship`, `pmsby`, on-device age/gender/status filter, memory-only).
+- **Three features only:** First Bank Account checklist (within caps/floors, ticks local-only), cheque walkthrough (8 or owner-invoked 6 fields, crossing/payee tips cover striking out "OR BEARER" where printed, blank SVG clearly marked SAMPLE with no real bank name/logo/account details, 16 or 12 QA-passed clips), Scheme Decoder (exactly 5 verified cards for `pm-usp-csss`, `aicte-pragati`, `eshram`, `pm-internship`, `pmsby`, on-device age/gender/status filter, memory-only).
 - **No violations of §3.3:** static, no backend, no accounts/login, no text/ID inputs, no uploads, no personal IDs stored, no runtime AI, no payments/ads, independent trust stance.
 - **Hard rule enforced:** verified-only data, validator, allowlist build, render guard, negative tests; zero unverified items in the shipped bundle; no "UNVERIFIED" visible to users.
 - **Privacy:** local state only `fp:lang` + `fp:checklist-ticks`; cookieless aggregate page views only (Cloudflare Web Analytics); CSP and security headers verified; no app cookies.
+- **Brand/config:** single config source drives app name (Samjho, provisional) and tagline (Samjho. Check. Then go., provisional), PWA manifest `name`/`short_name`, UI header, page metadata and About; no scattered strings; no hard-coded field/scheme counts in UI copy; self-hosted fonts ≤90 KB total with system fallbacks.
 - **Offline/accessibility:** installable PWA with the stated cache/budgets; WCAG 2.2 AA checks and keyboard/screen-reader smoke tests passed.
 - **People and ops:** placeholder tokens `[Real Name]` and `[your-real-email]` replaced with the actual Hindi reviewer name and monitored report email, both filled and working; D6–D8 closed; owner go/no-go recorded; re-verification calendar and weekly link check running.
 - **Everything else is Later (§3.2)** — not half-built, not linked, not promised.
