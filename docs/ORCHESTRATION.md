@@ -1,126 +1,113 @@
-Agent Orchestration Plan
+# Samjho — Agent Orchestration Plan
 
-Dhairya Pratap Solanki · 29 December 2026 · Draft
+Dhairya Pratap Solanki · 29 December 2026 · Reconciled to SPEC v3 + 29 Dec 2026 amendment
 
-Purpose
+## Purpose
 
-This document fixes how the agents build the app: who does what, in what order, and when work counts as done. The product itself is defined separately in docs/SPEC.md.
+This document fixes how the agents build the app: who does what, in what order, and when work counts as done. The product itself is defined in `docs/SPEC.md` (approved and frozen v3 + amendment); the visual system in `docs/DESIGN.md`; the flows/accessibility in `docs/FLOWS.md`.
 
-Targets: one installable web app (PWA) for Android, iOS and laptops, built with free tools. Proposed launch is 12 January 2027. Quality comes before the date.
+Target: one static, installable, offline-ready PWA for Android, iOS and laptops, built with free tools. Working name **Samjho (समझो)** — provisional pending owner availability/trademark check. Working tagline **Samjho. Check. Then go.** — provisional. Target launch **17 January 2027**, quality-gated: launch only when every gate in SPEC §11 passes. Quality comes before the date. There is no backend, no login, no text inputs and no stored personal IDs.
 
-Hierarchy
+## Hierarchy
 
-You approve and decide. The orchestrator plans and delegates. Seven specialists do the work and report only to the orchestrator.
+You approve and decide. The orchestrator plans, delegates, accepts and commits. Seven specialists do the work and report only to the orchestrator.
 
-• Think: griller, design, UI/UX
+- Think: griller, design, UI/UX
+- Build: backend, frontend
+- Verify: userbot, bugfixer
 
-• Build: frontend, backend
+## Roles
 
-• Verify: user bot, bug fixer
+| Agent | Job | Produces | Must not |
+|---|---|---|---|
+| Orchestrator | Plan, delegate, accept, commit, keep status current | `docs/TASKS.md` | Write app code |
+| Griller | Challenge the idea, cut scope, own the spec | `docs/SPEC.md` | Write app code |
+| Design | Visual identity, motion, tone, tokens | `docs/DESIGN.md`, `docs/design-tokens/` | Use unlicensed assets; stray from approved Direction B |
+| UI/UX | Flows, layouts, accessibility | `docs/FLOWS.md` | Add a sign-up wall, inputs or anything outside V1 |
+| Frontend | Build the static PWA screens, components, service worker | App code | Add a backend, login, personal-data storage, or stray from design/flows |
+| Backend | Content schema, source registry, validation, build-time allowlist, link checks, CI — **no server, no database, no login** | Content/data pipeline, validation scripts, tests | Run a server/database, commit secrets, or invent verified facts |
+| Userbot | Test like an impatient first-time user across devices, a11y, offline, privacy | `tests/`, `docs/FEEDBACK.md` | Edit app code |
+| Bugfixer | Find root causes and fix, with regression tests | Fixes + regression tests | Delete or weaken tests |
+| Owner / content owner / verifier | Verify every fact against official sources; Hindi reviewer; audio QA; 10-tester round; go/no-go | Verified content, `hiReviewedBy`, audio QA signatures, tester notes, go/no-go | Let agents be verifier of record |
 
-Roles
+## Workflow and gates
 
-Agent	Job	Produces	Must not
+| Stage | Who | Gate to pass |
+|---|---|---|
+| 1. Grill | Griller | Owner approves SPEC (done: v3 + Samjho amendment, 29 Dec 2026) |
+| 2. Shape | Design, then UI/UX | Owner approves direction B · Margin (done) and approves FLOWS (done: Gate 2, 29 Dec 2026) |
+| 3. Plan | Orchestrator | Owner approves task plan in `docs/TASKS.md`; every task is small and has a done check |
+| 4. Build | Backend, frontend | Build and tests pass for each task; one commit per accepted task |
+| 5. Verify | Userbot, bugfixer | No crash, data-loss or security bugs open; privacy/offline/a11y checks pass |
+| 6. Real users | Owner and 10 testers | Gates G11 + tester round per SPEC §11 |
+| 7. Launch | Owner | All gates G1–G12 pass; owner records go/no-go and final launch date |
 
-Orchestrator	Plan, delegate, accept, commit	docs/TASKS.md	Write app code
+Content verification, Hindi review and audio QA run in parallel with design/build (OWNER/REVIEWER workstreams in `docs/TASKS.md`) and must meet the SPEC §12 cut-offs; build uses fixtures until verified content is integrated.
 
-Griller	Challenge the idea and cut scope	docs/SPEC.md	Write app code
-
-Design	Visual identity, motion, tone	docs/DESIGN.md, design tokens	Use unlicensed assets
-
-UI/UX	Flows, layouts, accessibility	docs/FLOWS.md	Add a sign-up wall before first value
-
-Frontend	Build the screens and PWA	App code	Stray from design or flows
-
-Backend	Data, login, APIs	Server code, database rules	Commit secrets
-
-User bot	Test like an impatient first-time user	tests/, docs/FEEDBACK.md	Edit app code
-
-Bug fixer	Find root causes and fix	Fixes with regression tests	Delete or weaken tests
-
-Workflow and gates
-
-Stage	Who	Gate to pass
-
-1\. Grill	Griller	You approve the spec
-
-2\. Shape	Design, then UI/UX	You pick a design direction and approve the flows
-
-3\. Plan	Orchestrator	Every task is small and has a done check
-
-4\. Build	Backend, frontend	Build and tests pass for each task
-
-5\. Verify	User bot, bug fixer	No crash, data-loss or security bugs open
-
-6\. Real users	You and 10 testers	They finish the core action without help
-
-7\. Launch	You	Release checklist complete
-
-Handoffs
+## Handoffs
 
 Agents run one at a time to save free quota. They share knowledge through files in the repository, not chat history. Every brief from the orchestrator uses this shape:
 
-Task:
+- **Task:**
+- **Read these files:**
+- **Change only:**
+- **Done when:**
+- **Report back:** files changed, checks run, open problems
 
-Read these files:
+## Working rules
 
-Change only:
+1. One task, one commit. A push needs the owner's approval.
+2. After two failed fixes of the same bug, stop and ask the owner.
+3. The spec is frozen once approved. New ideas go to the "Later" list in `docs/TASKS.md`; no silent scope drift.
+4. `docs/TASKS.md` stays current so a new session or model can resume.
+5. No real user data or API keys go into free AI tools.
+6. Quality comes before the date. Never cut verification, Hindi review, audio QA, accessibility, offline, privacy or tester gates to hit 17 Jan; use P1/P2 only per SPEC §12.4 or move the date.
+7. UNVERIFIED facts/URLs stay marked unverified in data and hidden from users by build allowlist + render guard; users never see an "UNVERIFIED" badge or placeholder claim.
+8. No backend, login, text/ID inputs, uploads, personal-ID storage, AI at runtime, payments or ads. Only local keys `samjho:lang` and `samjho:checklist-ticks`; scheme filter answers stay in memory.
 
-Done when:
+## Model routing
 
-Report back: files changed, checks run, open problems
-
-Working rules
-
-1\.  One task, one commit. A push needs your approval.
-
-2\.  After two failed fixes of the same bug, stop and ask you.
-
-3\.  The spec is frozen once approved. New ideas go to a “Later” list in docs/TASKS.md.
-
-4\.  docs/TASKS.md stays current, so a new session or model can resume.
-
-5\.  No real user data or API keys go into free AI tools.
-
-Model routing
-
-Situation	Use
-
-Default	NVIDIA hosted models
-
-Rate limited	OpenRouter free models, then Gemini free tier
-
-Hard bug or design problem	Google Antigravity
-
-Offline small fix	Ollama with qwen3.5:4b
+| Situation | Use |
+|---|---|
+| Default | NVIDIA hosted models |
+| Rate limited | OpenRouter free models, then Gemini free tier |
+| Hard bug or design problem | Google Antigravity |
+| Offline small fix | Ollama with qwen3.5:4b |
 
 Free limits change often, so check them before a long session. Switching models never changes the rules or gates.
 
-Definition of done
+## Definition of done
 
-\[ ] Works on desktop Chrome, Android and iPhone Safari
+- [ ] Works on desktop Chrome, Android Chrome and iPhone Safari (PWA installable; SPEC §11 G9)
+- [ ] Loading, empty, error and offline states handled (FLOWS §2, §5)
+- [ ] Readable contrast, touch targets 44px or more, reduced motion respected (SPEC §9, DESIGN)
+- [ ] Static PWA only: no backend/database; no login; no text/ID inputs; no uploads; only `samjho:lang` + `samjho:checklist-ticks` stored; filter answers memory-only
+- [ ] UNVERIFIED facts/URLs marked in data and hidden from users; built bundle contains no unverified content
+- [ ] Every shipped fact has an official source + verified date + verifier/reviewer metadata; Hindi reviewed; audio QA-signed (if audio in scope)
+- [ ] Trust stance: independent guide, no emblems/"official" claims, no "Aadhaar" in brand/logo/domain, no payments/ads; cheque marked SAMPLE with no real bank details
+- [ ] Single brand config drives app name/tagline/manifest/metadata/About; self-hosted fonts ≤90 KB with system fallbacks
+- [ ] Accessibility: axe zero critical/serious; keyboard-only pass; TalkBack + VoiceOver smoke pass
+- [ ] Offline/PWA: airplane-mode checks pass for checklist, cheque tips + audio, scheme filter, language switch
+- [ ] Privacy/security: CSP + headers verified; no app cookies; cookieless aggregate Cloudflare Web Analytics page views only; no custom events
+- [ ] Report email and Hindi reviewer placeholders replaced with actual values before launch; about/privacy/report options present
+- [ ] Tested on at least one real Android phone and one real iPhone
+- [ ] 10-tester round passed per SPEC §11 G11; owner go/no-go recorded
 
-\[ ] Loading, empty, error and offline states handled
+## Timeline (17 Jan 2027 target; planning dates per SPEC §12.2)
 
-\[ ] Readable contrast, touch targets of 44px or more, reduced motion respected
+| Dates | Milestone |
+|---|---|
+| 29 December | SPEC v3 + amendment approved; Direction B approved; FLOWS approved at Gate 2; task plan drafted |
+| 30–31 December | Task plan approved; project scaffold/build foundation; source registry seeded; content verification starts; Hindi reviewer actual name entered by 31 Dec (replace `[Real Name]`) |
+| 1–3 January | Verify facts/URLs/fees/scheme rules; EN + HI complete and Hindi-reviewed; **content freeze Sun 3 Jan 18:00 IST** |
+| 4–6 January | Audio scripts frozen Mon 4 Jan; pre-render/record + EN/Hinglish QA; **audio cut-off Wed 6 Jan 18:00 IST**; build in parallel |
+| 4–9 January | Build the static PWA; **RC1 Sat 9 Jan 18:00 IST** |
+| 10–11 January | Userbot verification; bug fixes; zero blocker/critical by Mon 11 Jan 18:00 IST |
+| 12 January | Fix verification and RC2; tester-round readiness |
+| 13–14 January | 10-tester round (D6) |
+| 15 January | Triage/fix tester findings; re-verify/re-review/re-QA changed content |
+| 16 January | Final gate review G1–G12; owner go/no-go |
+| 17 January | Target launch if go/no-go passed (otherwise hold and set a new date) |
+| 16 February 2027 | First full re-verification; then 30-day / 90-day cycles + weekly link check |
 
-\[ ] Database row-level security on every table, if a database is used
-
-\[ ] Privacy policy, plus delete and report options for user content
-
-\[ ] Tested on at least one real Android phone and one real iPhone
-
-Timeline
-
-Dates	Milestone
-
-30–31 December	Spec, design and flows approved
-
-1–7 January	Build
-
-8–11 January	User testing and fixes
-
-12 January	Launch
-
-If a date slips, cut features before cutting checks.
-
+If a date slips, quality gates stay; use SPEC §12.4 P1/P2 only at their triggers with owner sign-off, or move the date. Never cut checks to save a date.
