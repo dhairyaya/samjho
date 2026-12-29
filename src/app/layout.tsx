@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import brand from '@/config/brand.json';
+import { BannerRegion } from '@/components/BannerRegion';
+import { Footer } from '@/components/Footer';
+import { Header } from '@/components/Header';
+import { SkipLink } from '@/components/SkipLink';
 import { PreloadResources } from './preload-resources';
 import './globals.css';
 
@@ -15,7 +19,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <PreloadResources />
-        {children}
+        <SkipLink />
+        <Header />
+        <BannerRegion />
+        <main id="main" tabIndex={-1} className="site-main">
+          {children}
+        </main>
+        <Footer />
       </body>
     </html>
   );

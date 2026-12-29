@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('scaffold page renders brand config and light tokens', async ({ page }) => {
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle('Samjho');
+  await expect(page).toHaveTitle('Home — Samjho');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const heading = page.getByRole('heading', { level: 1 });

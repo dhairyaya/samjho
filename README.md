@@ -31,9 +31,10 @@ npm run test:e2e
 
 Project layout:
 
-- `src/app/` — Next.js App Router pages/layout (app code), active Margin light tokens (`tokens.css`) and self-hosted `@font-face` rules (`fonts.css`)
+- `src/app/` — Next.js App Router: `/` (Home), `/checklist`, `/cheque`, `/schemes`, `/about`, custom `not-found.tsx` (404 → Home), active Margin light tokens (`tokens.css`) and self-hosted `@font-face` rules (`fonts.css`)
 - `src/config/brand.json` — single brand config source (name, Devanagari name, short/manifest name, tagline)
-- `src/components/`, `src/lib/` — shared UI and logic (added in later tasks)
+- `src/components/` — shared UI: global shell (skip link, header/wordmark, primary nav, banner region, footer), hidden-feature notice and feature gate
+- `src/lib/availability.ts` — placeholder feature availability source consumed by the feature gate (verified content selectors arrive in a later task)
 - `public/` — static assets
 - `public/fonts/` — self-hosted Newsreader 600 + Noto Serif Devanagari 600 woff2 subsets (77,752 bytes total), OFL 1.1 licences and `CREDITS.md`
 - `content/` — static JSON content/data (added in later tasks)
