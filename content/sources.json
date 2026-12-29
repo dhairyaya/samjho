@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "src-rbi",
+      "title": "Reserve Bank of India — official website",
+      "publisher": "Reserve Bank of India",
+      "url": "https://www.rbi.org.in/",
+      "official": true,
+      "checkedOn": null,
+      "checkedBy": null
+    },
+    {
+      "id": "src-cybercrime",
+      "title": "National Cyber Crime Reporting Portal",
+      "publisher": "Ministry of Home Affairs, Government of India",
+      "url": "https://cybercrime.gov.in/",
+      "official": true,
+      "checkedOn": null,
+      "checkedBy": null
+    },
+    {
+      "id": "src-india-portal",
+      "title": "National Portal of India",
+      "publisher": "Government of India",
+      "url": "https://www.india.gov.in/",
+      "official": true,
+      "checkedOn": null,
+      "checkedBy": null
+    },
+    {
+      "id": "src-myscheme",
+      "title": "myScheme — National Scheme Portal",
+      "publisher": "Government of India",
+      "url": "https://www.myscheme.gov.in/",
+      "official": true,
+      "checkedOn": null,
+      "checkedBy": null
+    }
+  ]
+}

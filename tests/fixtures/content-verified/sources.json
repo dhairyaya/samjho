@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "src-fixture-rbi",
+      "title": "Fixture RBI official page (test only)",
+      "publisher": "Reserve Bank of India (fixture)",
+      "url": "https://www.rbi.org.in/fixture-test-page",
+      "official": true,
+      "checkedOn": "2026-12-27",
+      "checkedBy": "Fixture Verifier (test only)"
+    },
+    {
+      "id": "src-fixture-cyber",
+      "title": "Fixture cybercrime portal page (test only)",
+      "publisher": "Ministry of Home Affairs (fixture)",
+      "url": "https://cybercrime.gov.in/fixture-test-page",
+      "official": true,
+      "checkedOn": "2026-12-27",
+      "checkedBy": "Fixture Verifier (test only)"
+    },
+    {
+      "id": "src-fixture-scheme",
+      "title": "Fixture national scheme portal page (test only)",
+      "publisher": "Government of India (fixture)",
+      "url": "https://www.myscheme.gov.in/fixture-test-page",
+      "official": true,
+      "checkedOn": "2026-12-27",
+      "checkedBy": "Fixture Verifier (test only)"
+    },
+    {
+      "id": "src-fixture-india",
+      "title": "Fixture national portal page (test only)",
+      "publisher": "Government of India (fixture)",
+      "url": "https://www.india.gov.in/fixture-test-page",
+      "official": true,
+      "checkedOn": "2026-12-27",
+      "checkedBy": "Fixture Verifier (test only)"
+    }
+  ]
+}

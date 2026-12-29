@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "fields": [
+    {
+      "id": "date",
+      "order": 1,
+      "name": {
+        "en-IN": "Date",
+        "hi-IN": "परीक्षण क्षेत्र 1"
+      },
+      "text": {
+        "en-IN": "Fixture tip 1 for the date field. Synthetic test content only.",
+        "hi-IN": "परीक्षण टिप 1।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 1 for the date field.",
+        "hi-IN": "परीक्षण आम ग़लती 1।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "payee",
+      "order": 2,
+      "name": {
+        "en-IN": "Payee (the \"Pay\" line)",
+        "hi-IN": "परीक्षण क्षेत्र 2"
+      },
+      "text": {
+        "en-IN": "Fixture tip 2 for the payee field. Synthetic test content only. Strike out \"OR BEARER\" where it is printed on the cheque.",
+        "hi-IN": "परीक्षण टिप 2।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 2 for the payee field.",
+        "hi-IN": "परीक्षण आम ग़लती 2।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "amount-figures",
+      "order": 3,
+      "name": {
+        "en-IN": "Amount in figures",
+        "hi-IN": "परीक्षण क्षेत्र 3"
+      },
+      "text": {
+        "en-IN": "Fixture tip 3 for the amount-figures field. Synthetic test content only.",
+        "hi-IN": "परीक्षण टिप 3।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 3 for the amount-figures field.",
+        "hi-IN": "परीक्षण आम ग़लती 3।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "amount-words",
+      "order": 4,
+      "name": {
+        "en-IN": "Amount in words",
+        "hi-IN": "परीक्षण क्षेत्र 4"
+      },
+      "text": {
+        "en-IN": "Fixture tip 4 for the amount-words field. Synthetic test content only.",
+        "hi-IN": "परीक्षण टिप 4।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 4 for the amount-words field.",
+        "hi-IN": "परीक्षण आम ग़लती 4।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "crossing",
+      "order": 5,
+      "name": {
+        "en-IN": "Crossing (A/c Payee)",
+        "hi-IN": "परीक्षण क्षेत्र 5"
+      },
+      "text": {
+        "en-IN": "Fixture tip 5 for the crossing field. Synthetic test content only. Strike out \"OR BEARER\" where it is printed on the cheque.",
+        "hi-IN": "परीक्षण टिप 5।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 5 for the crossing field.",
+        "hi-IN": "परीक्षण आम ग़लती 5।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "signature",
+      "order": 6,
+      "name": {
+        "en-IN": "Signature",
+        "hi-IN": "परीक्षण क्षेत्र 6"
+      },
+      "text": {
+        "en-IN": "Fixture tip 6 for the signature field. Synthetic test content only.",
+        "hi-IN": "परीक्षण टिप 6।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 6 for the signature field.",
+        "hi-IN": "परीक्षण आम ग़लती 6।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "cheque-number",
+      "order": 7,
+      "name": {
+        "en-IN": "Cheque number",
+        "hi-IN": "परीक्षण क्षेत्र 7"
+      },
+      "text": {
+        "en-IN": "Fixture tip 7 for the cheque-number field. Synthetic test content only.",
+        "hi-IN": "परीक्षण टिप 7।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 7 for the cheque-number field.",
+        "hi-IN": "परीक्षण आम ग़लती 7।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    },
+    {
+      "id": "micr-band",
+      "order": 8,
+      "name": {
+        "en-IN": "MICR band",
+        "hi-IN": "परीक्षण क्षेत्र 8"
+      },
+      "text": {
+        "en-IN": "Fixture tip 8 for the micr-band field. Synthetic test content only.",
+        "hi-IN": "परीक्षण टिप 8।"
+      },
+      "mistake": {
+        "en-IN": "Fixture common mistake 8 for the micr-band field.",
+        "hi-IN": "परीक्षण आम ग़लती 8।"
+      },
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-rbi"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29"
+    }
+  ]
+}

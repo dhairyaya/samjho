@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "fields": [
+    {
+      "id": "date",
+      "order": 1,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Date",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Write the date you are signing the cheque on the date line. Do not leave it blank or sign an undated cheque. Check the date rule your bank states on its official page before you sign.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Leaving the date blank, or writing a date you do not mean.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "payee",
+      "order": 2,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Payee (the \"Pay\" line)",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Write the exact name of the person or office you are paying. Do not use nicknames. If the cheque has \"OR BEARER\" printed on it, strike it out as the crossing tip explains.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Using a nickname, or writing a name that does not match the payee's records.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "amount-figures",
+      "order": 3,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Amount in figures",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Write the amount in figures in the box. Make sure it matches the amount in words exactly. Do not make any alterations or overwrite a digit.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Writing an amount that does not match the words, or correcting a digit.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "amount-words",
+      "order": 4,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Amount in words",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Write the amount in words on the line. Start at the left, write the full amount clearly, and draw a line after the words so nothing can be added later.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Leaving empty space after the amount in words.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "crossing",
+      "order": 5,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Crossing (A/c Payee)",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Draw two parallel lines across the top left of the cheque, or write \"A/c Payee\". If the cheque has \"OR BEARER\" printed on it, strike it out where it appears.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Handing over an open cheque, or leaving \"OR BEARER\" unstruck.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "signature",
+      "order": 6,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Signature",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Sign the way you signed the specimen given to your bank. Never sign a blank cheque, and never hand a signed blank cheque to anyone.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Signing a cheque while fields are still blank, or using a different signature.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "cheque-number",
+      "order": 7,
+      "status": "unverified",
+      "name": {
+        "en-IN": "Cheque number",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "The cheque number is printed at the top right of the cheque leaf. Note it in your own record if you need to track the cheque; this guide does not store it.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Not noting the cheque number before handing the cheque over.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "micr-band",
+      "order": 8,
+      "status": "unverified",
+      "name": {
+        "en-IN": "MICR band",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "The band of printed numbers at the bottom is the MICR band. Do not write over it. Do not share photos of your cheques online.",
+        "hi-IN": null
+      },
+      "mistake": {
+        "en-IN": "Writing or signing over the MICR band, or posting a cheque photo online.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ]
+}

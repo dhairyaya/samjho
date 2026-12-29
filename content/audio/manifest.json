@@ -1,0 +1,178 @@
+[
+  {
+    "fieldId": "date",
+    "lang": "en",
+    "src": "/audio/date-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "date",
+    "lang": "hi",
+    "src": "/audio/date-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "payee",
+    "lang": "en",
+    "src": "/audio/payee-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "payee",
+    "lang": "hi",
+    "src": "/audio/payee-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "amount-figures",
+    "lang": "en",
+    "src": "/audio/amount-figures-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "amount-figures",
+    "lang": "hi",
+    "src": "/audio/amount-figures-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "amount-words",
+    "lang": "en",
+    "src": "/audio/amount-words-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "amount-words",
+    "lang": "hi",
+    "src": "/audio/amount-words-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "crossing",
+    "lang": "en",
+    "src": "/audio/crossing-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "crossing",
+    "lang": "hi",
+    "src": "/audio/crossing-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "signature",
+    "lang": "en",
+    "src": "/audio/signature-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "signature",
+    "lang": "hi",
+    "src": "/audio/signature-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "cheque-number",
+    "lang": "en",
+    "src": "/audio/cheque-number-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "cheque-number",
+    "lang": "hi",
+    "src": "/audio/cheque-number-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "micr-band",
+    "lang": "en",
+    "src": "/audio/micr-band-en.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  },
+  {
+    "fieldId": "micr-band",
+    "lang": "hi",
+    "src": "/audio/micr-band-hi.mp3",
+    "scriptHash": null,
+    "qaBy": null,
+    "qaOn": null,
+    "licence": null,
+    "durationSec": null,
+    "sizeBytes": null
+  }
+]

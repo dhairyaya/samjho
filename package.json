@@ -8,7 +8,9 @@
     "build": "next build",
     "preview": "serve dist -l 4173 --no-clipboard",
     "test": "node --test \"tests/unit/**/*.test.mjs\"",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "validate:content": "node scripts/validate-content.mjs --mode=release",
+    "validate:content:draft": "node scripts/validate-content.mjs --mode=draft"
   },
   "license": "ISC",
   "dependencies": {

@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "realityCheck": {
+    "id": "checklist.reality-check",
+    "status": "unverified",
+    "text": {
+      "en-IN": "This guide is for opening your first bank account in your own name. Most people finish in one branch visit — that is an estimate, not a promise; some banks ask you to come back with one more document.",
+      "hi-IN": null
+    },
+    "sourceIds": ["src-rbi"],
+    "verifiedBy": null,
+    "verifiedOn": null,
+    "recheckBy": null,
+    "hiReviewedBy": null,
+    "hiReviewedOn": null
+  },
+  "steps": [
+    {
+      "id": "step.confirm-documents",
+      "order": 1,
+      "section": "before",
+      "status": "unverified",
+      "title": {
+        "en-IN": "Check what the bank asks for",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Ask the bank or check its official page for the document types it accepts for a first account. Lists vary by bank, so confirm before you travel.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "step.prepare-copies",
+      "order": 2,
+      "section": "before",
+      "status": "unverified",
+      "title": {
+        "en-IN": "Keep originals and copies together",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Put the original documents and the self-attested copies the bank asks for in one folder. Keep your originals with you unless the bank gives you a receipt.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "step.fill-form",
+      "order": 3,
+      "section": "at",
+      "status": "unverified",
+      "title": {
+        "en-IN": "Fill the form at the branch",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Ask the staff for the account opening form and fill it yourself. Ask for a receipt or acknowledgement before you leave the counter.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "step.ask-fees",
+      "order": 4,
+      "section": "at",
+      "status": "unverified",
+      "title": {
+        "en-IN": "Ask about every charge",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Ask what the account costs, including any minimum balance rule. Pay only against an official receipt and keep it.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "step.collect-items",
+      "order": 5,
+      "section": "after",
+      "status": "unverified",
+      "title": {
+        "en-IN": "Collect the account items",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Collect your passbook, cheque book and customer ID slip if the bank issues them. Check that the details printed on them are correct.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "step.register-mobile",
+      "order": 6,
+      "section": "after",
+      "status": "unverified",
+      "title": {
+        "en-IN": "Register your mobile number",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "Ask the branch to register your own mobile number for alerts. Keep the official grievance route handy in case something goes wrong.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ],
+  "bagItems": [
+    {
+      "id": "bag.aadhaar",
+      "order": 1,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "original",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Aadhaar card — original, with a self-attested copy if the bank asks for one",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.pan",
+      "order": 2,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "original",
+      "status": "unverified",
+      "text": {
+        "en-IN": "PAN card — original, or Form 60 if you do not hold a PAN and the bank asks for it",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.address-proof",
+      "order": 3,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "original",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Address proof from the bank's accepted list — original and self-attested copy",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.alt-id",
+      "order": 4,
+      "section": "bag-check",
+      "group": "must-carry",
+      "docTag": "original",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Voter ID or driving licence — original, if the bank accepts it as identity or address proof",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.student-id",
+      "order": 5,
+      "section": "bag-check",
+      "group": "carry-if-you-have",
+      "docTag": "photocopy",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Student ID card — photocopy, if you want the bank to note your student status",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.existing-passbook",
+      "order": 6,
+      "section": "bag-check",
+      "group": "carry-if-you-have",
+      "docTag": "photocopy",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Passbook or statement from an existing bank account — photocopy, if you already hold one",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.photos",
+      "order": 7,
+      "section": "bag-check",
+      "group": "photos",
+      "docTag": "photo",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Recent passport-size photographs — carry more than one",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "bag.guardian-photo",
+      "order": 8,
+      "section": "bag-check",
+      "group": "photos",
+      "docTag": "optional",
+      "status": "unverified",
+      "text": {
+        "en-IN": "Photograph of a parent or guardian — only if the bank asks for it",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ],
+  "fees": [
+    {
+      "id": "fee.account-opening",
+      "order": 1,
+      "kind": "free",
+      "status": "unverified",
+      "amount": {
+        "en-IN": "Free — no account opening charge listed in this draft",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "The draft position is that no account opening charge is listed for a basic savings account. Confirm the current rule on the official source before you pay anything.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "fee.minimum-balance",
+      "order": 2,
+      "kind": "official-amount-varies",
+      "status": "unverified",
+      "amount": {
+        "en-IN": "Varies by bank and account type — minimum balance rule",
+        "hi-IN": null
+      },
+      "text": {
+        "en-IN": "The draft says the minimum balance rule depends on the bank and the type of account. Confirm the current rule and any charges on the official source.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ],
+  "redFlags": [
+    {
+      "id": "flag.otp-pin-cvv",
+      "order": 1,
+      "status": "unverified",
+      "text": {
+        "en-IN": "If anyone asks you to share an OTP, PIN or CVV — never share it, not even with someone who says they are from the bank.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-cybercrime"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "flag.blank-signature",
+      "order": 2,
+      "status": "unverified",
+      "text": {
+        "en-IN": "If anyone asks you to sign a blank form or a blank cheque — refuse and ask for the form to be filled in first.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-cybercrime"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "flag.cash-receipt",
+      "order": 3,
+      "status": "unverified",
+      "text": {
+        "en-IN": "If anyone asks you to pay cash without a receipt — ask for an official receipt or pay through the bank.",
+        "hi-IN": null
+      },
+      "sourceIds": ["src-cybercrime"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ],
+  "complaintLinks": [
+    {
+      "id": "complaint.bank-grievance",
+      "order": 1,
+      "status": "unverified",
+      "text": {
+        "en-IN": "Reserve Bank of India — official website for the bank grievance route",
+        "hi-IN": null
+      },
+      "url": "https://www.rbi.org.in/",
+      "sourceIds": ["src-rbi"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "complaint.cyber-fraud",
+      "order": 2,
+      "status": "unverified",
+      "text": {
+        "en-IN": "National Cyber Crime Reporting Portal (cybercrime.gov.in) — for cyber fraud complaints",
+        "hi-IN": null
+      },
+      "url": "https://cybercrime.gov.in/",
+      "sourceIds": ["src-cybercrime"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ]
+}

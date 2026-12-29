@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "schemes": [
+    {
+      "id": "pm-usp-csss",
+      "status": "unverified",
+      "name": {
+        "en-IN": "PM Uchchatar Shiksha Protsahan — Central Sector Scheme of Scholarship for College and University Students",
+        "hi-IN": null
+      },
+      "who": {
+        "en-IN": "College and university students, subject to the conditions on the official source.",
+        "hi-IN": null
+      },
+      "benefit": {
+        "en-IN": "Scholarship support while studying.",
+        "hi-IN": null
+      },
+      "catch": {
+        "en-IN": "Income ceiling, category criteria, eligible courses and institutions, and the application and renewal rules apply. Confirm each condition on the official source.",
+        "hi-IN": null
+      },
+      "fit": {
+        "age": null,
+        "gender": "unspecified",
+        "status": ["student"]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/",
+      "sourceIds": ["src-myscheme"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "aicte-pragati",
+      "status": "unverified",
+      "name": {
+        "en-IN": "AICTE Pragati Scholarship for Girls",
+        "hi-IN": null
+      },
+      "who": {
+        "en-IN": "Girl students in AICTE-approved technical degree or diploma courses.",
+        "hi-IN": null
+      },
+      "benefit": {
+        "en-IN": "Scholarship support for the course, subject to the current official rate.",
+        "hi-IN": null
+      },
+      "catch": {
+        "en-IN": "Open to female students only. Family income cap, approved institution and course, and year-of-study limit apply. Confirm the current rules on the official source.",
+        "hi-IN": null
+      },
+      "fit": {
+        "age": null,
+        "gender": "female",
+        "status": ["student"]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/",
+      "sourceIds": ["src-myscheme"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "eshram",
+      "status": "unverified",
+      "name": {
+        "en-IN": "e-Shram",
+        "hi-IN": null
+      },
+      "who": {
+        "en-IN": "Unorganised, gig and daily-wage workers.",
+        "hi-IN": null
+      },
+      "benefit": {
+        "en-IN": "Registration and any accidental cover or benefit notified at the time.",
+        "hi-IN": null
+      },
+      "catch": {
+        "en-IN": "Age limits, who counts as an unorganised worker, and the documents needed must be checked. Benefit amounts can change. Confirm on the official source.",
+        "hi-IN": null
+      },
+      "fit": {
+        "age": null,
+        "gender": "any",
+        "status": ["working"]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/",
+      "sourceIds": ["src-myscheme"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "pm-internship",
+      "status": "unverified",
+      "name": {
+        "en-IN": "PM Internship Scheme",
+        "hi-IN": null
+      },
+      "who": {
+        "en-IN": "Young people looking for an internship or first job.",
+        "hi-IN": null
+      },
+      "benefit": {
+        "en-IN": "Monthly stipend plus a one-time payment, as notified.",
+        "hi-IN": null
+      },
+      "catch": {
+        "en-IN": "Age band, course and employment exclusions, selection process and current cycle apply. It is not a job guarantee. Confirm on the official source.",
+        "hi-IN": null
+      },
+      "fit": {
+        "age": null,
+        "gender": "any",
+        "status": ["student", "job-seeking"]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/",
+      "sourceIds": ["src-myscheme"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    },
+    {
+      "id": "pmsby",
+      "status": "unverified",
+      "name": {
+        "en-IN": "Pradhan Mantri Suraksha Bima Yojana",
+        "hi-IN": null
+      },
+      "who": {
+        "en-IN": "Bank account holders.",
+        "hi-IN": null
+      },
+      "benefit": {
+        "en-IN": "Accidental death or disability cover, as notified.",
+        "hi-IN": null
+      },
+      "catch": {
+        "en-IN": "Accidental death or disability only — not natural death or illness. Premium auto-debit, age band, bank account and annual consent apply. Confirm on the official source.",
+        "hi-IN": null
+      },
+      "fit": {
+        "age": null,
+        "gender": "any",
+        "status": ["any"]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/",
+      "sourceIds": ["src-myscheme"],
+      "verifiedBy": null,
+      "verifiedOn": null,
+      "recheckBy": null,
+      "hiReviewedBy": null,
+      "hiReviewedOn": null
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "schemes": [
+    {
+      "id": "pm-usp-csss",
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-scheme"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29",
+      "name": {
+        "en-IN": "Fixture PM Uchchatar Shiksha Protsahan (test only)",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "who": {
+        "en-IN": "Fixture college and university students.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "benefit": {
+        "en-IN": "Fixture scholarship support.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "catch": {
+        "en-IN": "Fixture catch: income ceiling, eligible courses and institutions, and category criteria apply.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "fit": {
+        "age": {
+          "min": 18,
+          "max": 25
+        },
+        "gender": "any",
+        "status": [
+          "student"
+        ]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/fixture-test-page"
+    },
+    {
+      "id": "aicte-pragati",
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-scheme"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29",
+      "name": {
+        "en-IN": "Fixture AICTE Pragati (test only)",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "who": {
+        "en-IN": "Fixture girl students in technical courses.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "benefit": {
+        "en-IN": "Fixture scholarship support for the course.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "catch": {
+        "en-IN": "Fixture catch: female only, family income cap, approved institution and year-of-study limit.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "fit": {
+        "age": {
+          "min": 18,
+          "max": 30
+        },
+        "gender": "female",
+        "status": [
+          "student"
+        ]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/fixture-test-page"
+    },
+    {
+      "id": "eshram",
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-scheme"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29",
+      "name": {
+        "en-IN": "Fixture e-Shram (test only)",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "who": {
+        "en-IN": "Fixture unorganised and gig workers.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "benefit": {
+        "en-IN": "Fixture registration and accidental cover.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "catch": {
+        "en-IN": "Fixture catch: age limits, worker definition, and identity documents needed.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "fit": {
+        "age": {
+          "min": 16,
+          "max": 59
+        },
+        "gender": "any",
+        "status": [
+          "working"
+        ]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/fixture-test-page"
+    },
+    {
+      "id": "pm-internship",
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-scheme"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29",
+      "name": {
+        "en-IN": "Fixture PM Internship Scheme (test only)",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "who": {
+        "en-IN": "Fixture young people looking for an internship.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "benefit": {
+        "en-IN": "Fixture monthly stipend plus a one-time payment.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "catch": {
+        "en-IN": "Fixture catch: age band, course exclusions and current cycle apply; it is not a job guarantee.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "fit": {
+        "age": {
+          "min": 21,
+          "max": 24
+        },
+        "gender": "any",
+        "status": [
+          "student",
+          "job-seeking"
+        ]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/fixture-test-page"
+    },
+    {
+      "id": "pmsby",
+      "status": "verified",
+      "sourceIds": [
+        "src-fixture-scheme"
+      ],
+      "verifiedBy": "Fixture Verifier (test only)",
+      "verifiedOn": "2026-12-28",
+      "recheckBy": "2027-02-15",
+      "hiReviewedBy": "Fixture Reviewer (test only)",
+      "hiReviewedOn": "2026-12-29",
+      "name": {
+        "en-IN": "Fixture Pradhan Mantri Suraksha Bima Yojana (test only)",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "who": {
+        "en-IN": "Fixture bank account holders.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "benefit": {
+        "en-IN": "Fixture accidental death or disability cover.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "catch": {
+        "en-IN": "Fixture catch: accidental only, auto-debit premium, age band, bank account and annual consent.",
+        "hi-IN": "परीक्षण सामग्री — केवल टेस्ट के लिए।"
+      },
+      "fit": {
+        "age": {
+          "min": 18,
+          "max": 70
+        },
+        "gender": "any",
+        "status": [
+          "any"
+        ]
+      },
+      "hasOutsideCondition": true,
+      "officialUrl": "https://www.myscheme.gov.in/fixture-test-page"
+    }
+  ]
+}
