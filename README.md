@@ -33,8 +33,10 @@ Project layout:
 
 - `src/app/` — Next.js App Router: `/` (Home), `/checklist`, `/cheque`, `/schemes`, `/about`, custom `not-found.tsx` (404 → Home), active Margin light tokens (`tokens.css`) and self-hosted `@font-face` rules (`fonts.css`)
 - `src/config/brand.json` — single brand config source (name, Devanagari name, short/manifest name, tagline)
-- `src/components/` — shared UI: global shell (skip link, header/wordmark, primary nav, banner region, footer), hidden-feature notice and feature gate
+- `src/components/` — shared UI: global shell (skip link, header/wordmark, primary nav, banner region, footer), hidden-feature notice, feature gate and gated language toggle
+- `src/i18n/` — locale model (`en-IN` default, `hi-IN` gated), English/Hindi dictionaries, `samjho:lang` storage and pre-paint boot script, review-gate helpers and provider
 - `src/lib/availability.ts` — placeholder feature availability source consumed by the feature gate (verified content selectors arrive in a later task)
+- `src/lib/audioStop.ts` — stub audio-stop event hook called before a language swap (wired to the cheque audio player in a later task)
 - `public/` — static assets
 - `public/fonts/` — self-hosted Newsreader 600 + Noto Serif Devanagari 600 woff2 subsets (77,752 bytes total), OFL 1.1 licences and `CREDITS.md`
 - `content/` — static JSON content/data (added in later tasks)

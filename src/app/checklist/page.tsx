@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
-import brand from '@/config/brand.json';
+import { enDictionary } from '@/i18n/en';
+import { formatMessage } from '@/i18n/format';
 import { FeatureGate } from '@/components/FeatureGate';
+import { ChecklistView } from '@/components/FeatureViews';
 
 export const metadata: Metadata = {
-  title: { absolute: `First bank account checklist — ${brand.name}` },
+  title: { absolute: formatMessage(enDictionary.checklistTitle) },
 };
 
 export default function ChecklistPage() {
   return (
     <FeatureGate feature="checklist">
-      <article className="page-column prose-column">
-        <h1 className="page-title">First bank account checklist</h1>
-        <p className="page-lead">
-          For your first bank account in your own name — what to carry, what
-          happens at the bank, and what it should cost.
-        </p>
-      </article>
+      <ChecklistView />
     </FeatureGate>
   );
 }

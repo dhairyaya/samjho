@@ -1,6 +1,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useI18n } from '@/i18n/I18nProvider';
+import type { DictionaryKey } from '@/i18n/en';
+import { LanguageToggle } from './LanguageToggle';
 
 function normalizePath(path: string | null): string {
   if (!path) return '/';
@@ -8,16 +11,21 @@ function normalizePath(path: string | null): string {
   return trimmed === '' ? '/' : trimmed;
 }
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Home', key: 'home' },
-  { href: '/about', label: 'About', key: 'about' },
-] as const;
+const NAV_ITEMS: ReadonlyArray<{
+  href: '/' | '/about';
+  labelKey: DictionaryKey;
+  key: string;
+}> = [
+  { href: '/', labelKey: 'navHome', key: 'home' },
+  { href: '/about', labelKey: 'navAbout', key: 'about' },
+];
 
 export function PrimaryNav() {
   const pathname = normalizePath(usePathname());
+  const { t } = useI18n();
 
   return (
-    <nav className="primary-nav" aria-label="Primary" data-testid="nav-primary">
+    <nav className="primary-nav" aria-label={t('navLabel')} data-testid="nav-primary">
       <ul className="nav-list">
         {NAV_ITEMS.map((item) => {
           const active =
@@ -29,13 +37,15 @@ export function PrimaryNav() {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
               >
-                {item.label}
+                {t(item.labelKey)}
               </a>
             </li>
           );
         })}
       </ul>
-      <div className="lang-slot" data-slot="language" />
+      <div className="lang-slot" data-slot="language">
+        <LanguageToggle />
+      </div>
     </nav>
   );
 }

@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
-import brand from '@/config/brand.json';
+import { enDictionary } from '@/i18n/en';
+import { formatMessage } from '@/i18n/format';
 import { FeatureGate } from '@/components/FeatureGate';
+import { SchemesView } from '@/components/FeatureViews';
 
 export const metadata: Metadata = {
-  title: { absolute: `Scheme decoder — ${brand.name}` },
+  title: { absolute: formatMessage(enDictionary.schemesTitle) },
 };
 
 export default function SchemesPage() {
   return (
     <FeatureGate feature="schemes">
-      <article className="page-column prose-column">
-        <h1 className="page-title">Scheme decoder</h1>
-        <p className="page-lead">
-          What each scheme offers, who it helps, and the catch — with the
-          official source.
-        </p>
-      </article>
+      <SchemesView />
     </FeatureGate>
   );
 }

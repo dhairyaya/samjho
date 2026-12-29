@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
-import brand from '@/config/brand.json';
+import { enDictionary } from '@/i18n/en';
+import { formatMessage } from '@/i18n/format';
 import { FeatureGate } from '@/components/FeatureGate';
+import { ChequeView } from '@/components/FeatureViews';
 
 export const metadata: Metadata = {
-  title: { absolute: `Cheque walkthrough — ${brand.name}` },
+  title: { absolute: formatMessage(enDictionary.chequeTitle) },
 };
 
 export default function ChequePage() {
   return (
     <FeatureGate feature="cheque">
-      <article className="page-column prose-column">
-        <h1 className="page-title">Cheque walkthrough</h1>
-        <p className="page-lead">
-          A blank sample cheque you can tap. Each field explains what goes
-          there and what to check before you sign.
-        </p>
-      </article>
+      <ChequeView />
     </FeatureGate>
   );
 }

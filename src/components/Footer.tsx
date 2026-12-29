@@ -1,19 +1,24 @@
+'use client';
+
+import { useI18n } from '@/i18n/I18nProvider';
+
 export function Footer() {
+  const { t } = useI18n();
   return (
     <footer className="site-footer" data-testid="global-footer">
       <div className="site-footer__inner">
         <p className="footer-trust" data-testid="trust-line">
-          Independent guide. Not a government website.
+          {t('footerTrustLine')}
         </p>
         <ul className="footer-links">
           <li>
             <a className="footer-link" href="/about">
-              About
+              {t('navAbout')}
             </a>
           </li>
           <li>
             <a className="footer-link" href="/about#corrections">
-              Report a correction
+              {t('footerReportCorrection')}
             </a>
           </li>
         </ul>

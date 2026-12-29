@@ -1,4 +1,9 @@
+'use client';
+
+import { useI18n } from '@/i18n/I18nProvider';
+
 export function RecheckNotice() {
+  const { t } = useI18n();
   return (
     <section
       className="recheck-notice"
@@ -6,14 +11,11 @@ export function RecheckNotice() {
       aria-labelledby="recheck-heading"
     >
       <h1 id="recheck-heading" className="recheck-title">
-        Being re-checked
+        {t('recheckHeading')}
       </h1>
-      <p className="recheck-copy">
-        Some details are being re-checked, so they are hidden until verified.
-        Check the official source or come back later.
-      </p>
+      <p className="recheck-copy">{t('recheckCopy')}</p>
       <a className="button-primary" href="/">
-        Home
+        {t('navHome')}
       </a>
     </section>
   );

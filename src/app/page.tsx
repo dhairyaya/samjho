@@ -1,25 +1,12 @@
 import type { Metadata } from 'next';
-import brand from '@/config/brand.json';
+import { enDictionary } from '@/i18n/en';
+import { formatMessage } from '@/i18n/format';
+import { HomeContent } from '@/components/HomeContent';
 
 export const metadata: Metadata = {
-  title: { absolute: `Home — ${brand.name}` },
-  description: brand.tagline,
+  title: { absolute: formatMessage(enDictionary.homeTitle) },
 };
 
 export default function Page() {
-  return (
-    <div className="page-column page-column--home">
-      <p className="home-kicker">Setup preview</p>
-      <h1 className="home-title">
-        {brand.name}
-        <span className="devanagari" lang="hi">
-          {brand.nameDevanagari}
-        </span>
-      </h1>
-      <p className="home-tagline">{brand.tagline}</p>
-      <p className="info-note">
-        Static build pipeline is ready. Product screens arrive in later tasks.
-      </p>
-    </div>
-  );
+  return <HomeContent />;
 }

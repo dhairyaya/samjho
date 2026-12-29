@@ -59,9 +59,15 @@ test('app code consumes the brand config and does not duplicate app name or tagl
   assert.match(layout, /description:\s*brand\.tagline/);
   assert.match(layout, /applicationName:\s*brand\.name/);
 
-  const page = read('src/app/page.tsx');
-  assert.match(page, /from ['"]@\/config\/brand\.json['"]/);
-  assert.match(page, /\{brand\.name\}/);
-  assert.match(page, /\{brand\.nameDevanagari\}/);
-  assert.match(page, /\{brand\.tagline\}/);
+  const homeContent = read('src/components/HomeContent.tsx');
+  assert.match(homeContent, /from ['"]@\/config\/brand\.json['"]/);
+  assert.match(homeContent, /brand\.name\b/);
+  assert.match(homeContent, /brand\.nameDevanagari/);
+  assert.match(homeContent, /brand\.tagline\b/);
+  assert.match(homeContent, /brand\.taglineHindi/);
+
+  const formatter = read('src/i18n/format.ts');
+  assert.match(formatter, /from ['"]@\/config\/brand\.json['"]/);
+  assert.match(formatter, /appName:\s*brand\.name/);
+  assert.match(formatter, /tagline:\s*brand\.tagline/);
 });
