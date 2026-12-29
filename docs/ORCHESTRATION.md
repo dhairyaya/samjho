@@ -56,14 +56,22 @@ Agents run one at a time to save free quota. They share knowledge through files 
 
 ## Working rules
 
-1. One task, one commit. A push needs the owner's approval.
-2. After two failed fixes of the same bug, stop and ask the owner.
-3. The spec is frozen once approved. New ideas go to the "Later" list in `docs/TASKS.md`; no silent scope drift.
-4. `docs/TASKS.md` stays current so a new session or model can resume.
-5. No real user data or API keys go into free AI tools.
-6. Quality comes before the date. Never cut verification, Hindi review, audio QA, accessibility, offline, privacy or tester gates to hit 17 Jan; use P1/P2 only per SPEC §12.4 or move the date.
-7. UNVERIFIED facts/URLs stay marked unverified in data and hidden from users by build allowlist + render guard; users never see an "UNVERIFIED" badge or placeholder claim.
-8. No backend, login, text/ID inputs, uploads, personal-ID storage, AI at runtime, payments or ads. Only local keys `samjho:lang` and `samjho:checklist-ticks`; scheme filter answers stay in memory.
+1. **Git identity:** always commit using the repository's configured local git identity as-is. Do NOT change `user.name` or `user.email`, and do NOT pass `--author` or `GIT_AUTHOR_*` environment variables when committing.
+2. **One atomic commit per completed task** (T-001, T-002, ...). After each completed task: update `docs/TASKS.md`, commit the task's changes + TASKS update with the repo identity, and push to `origin/main`. A push needs the owner's approval except these routine task pushes (owner approved 30 Dec 2026).
+3. After two failed fixes of the same bug, stop and ask the owner.
+4. The spec is frozen once approved. New ideas go to the "Later" list in `docs/TASKS.md`; no silent scope drift.
+5. `docs/TASKS.md` stays current so a new session or model can resume.
+6. No real user data or API keys go into free AI tools.
+7. Quality comes before the date. Never cut verification, Hindi review, audio QA, accessibility, offline, privacy or tester gates to hit 17 Jan; use P1/P2 only per SPEC §12.4 or move the date.
+8. UNVERIFIED facts/URLs stay marked unverified in data and hidden from users by build allowlist + render guard; users never see an "UNVERIFIED" badge or claim.
+9. No backend, login, text/ID inputs, uploads, personal-ID storage, AI at runtime, payments or ads. Only local keys `samjho:lang` and `samjho:checklist-ticks`; scheme filter answers stay in memory.
+10. **Owner-approved build adjustments (30 Dec 2026):**
+    - O-4, O-5, O-6, O-9 defaults approved as written. O-5 placeholder tokens (`[Real Name]`, `[your-real-email]`) must fail **production builds only**, so the dev server and fixture-based tests run cleanly while H-04 is pending.
+    - T-008 is strictly the audio manifest schema, static asset validation and stub/fixture clips (accept dropped-in `.mp3`/`.opus` files) — do not install heavy local TTS runtimes.
+    - T-009 (link checker + weekly CI) is deferred until after T-018 so core UI features land first.
+11. **Checkpoints (pause and report to the owner, do not start the next stage until approved):**
+    - After Foundation (T-001–T-008): show the running app locally before continuing.
+    - After Features (T-010–T-019, with T-009 after T-018): show the running app locally before PWA hardening (T-020) and Userbot (T-023) begin.
 
 ## Model routing
 
