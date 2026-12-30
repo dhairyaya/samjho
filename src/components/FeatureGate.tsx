@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { isFeatureAvailable, type FeatureId } from '@/lib/availability';
 import { ChecklistAvailabilityGate } from './ChecklistAvailabilityGate';
+import { ChequeAvailabilityGate } from './ChequeAvailabilityGate';
 import { RecheckNotice } from './RecheckNotice';
 
 type FeatureGateProps = {
@@ -14,6 +15,13 @@ export function FeatureGate({ feature, children }: FeatureGateProps) {
       <ChecklistAvailabilityGate initialAvailable={isFeatureAvailable(feature)}>
         {children}
       </ChecklistAvailabilityGate>
+    );
+  }
+  if (feature === 'cheque') {
+    return (
+      <ChequeAvailabilityGate initialAvailable={isFeatureAvailable(feature)}>
+        {children}
+      </ChequeAvailabilityGate>
     );
   }
   if (!isFeatureAvailable(feature)) {

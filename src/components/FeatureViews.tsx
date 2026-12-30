@@ -3,16 +3,7 @@
 import { useI18n } from '@/i18n/I18nProvider';
 
 export { ChecklistView } from './ChecklistView';
-
-export function ChequeView() {
-  const { t } = useI18n();
-  return (
-    <article className="page-column prose-column">
-      <h1 className="page-title">{t('chequeHeading')}</h1>
-      <p className="page-lead">{t('chequeLead')}</p>
-    </article>
-  );
-}
+export { ChequeView } from './ChequeView';
 
 export function SchemesView() {
   const { t } = useI18n();
