@@ -15,7 +15,8 @@
     "compile:content": "node scripts/compile-content.mjs",
     "scan:dist": "node scripts/scan-dist.mjs",
     "validate:content": "node scripts/validate-content.mjs --mode=release",
-    "validate:content:draft": "node scripts/validate-content.mjs --mode=draft"
+    "validate:content:draft": "node scripts/validate-content.mjs --mode=draft",
+    "validate:audio": "node scripts/validate-audio.mjs --mode=release"
   },
   "license": "ISC",
   "dependencies": {

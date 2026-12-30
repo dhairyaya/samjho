@@ -27,6 +27,7 @@ const scanScript = path.join(root, 'scripts', 'scan-dist.mjs');
 const contentRoot = path.join(root, 'content');
 const verifiedFixture = path.join(root, 'tests', 'fixtures', 'content-verified');
 const mixedFixture = path.join(root, 'tests', 'fixtures', 'content-mixed');
+const fixturePublicRoot = path.join(root, 'tests', 'fixtures', 'public');
 const generatedPath = path.join(root, 'src', 'generated', 'content.json');
 const FIXED_NOW = '2026-12-30';
 
@@ -39,8 +40,10 @@ function tmpDir(prefix) {
 }
 
 function copyFixture(sourceDir = verifiedFixture) {
-  const dir = tmpDir('samjho-compile-src-');
+  const base = tmpDir('samjho-compile-src-');
+  const dir = path.join(base, 'content');
   fs.cpSync(sourceDir, dir, { recursive: true });
+  fs.cpSync(fixturePublicRoot, path.join(base, 'public'), { recursive: true });
   return dir;
 }
 
@@ -68,7 +71,7 @@ function withFixtureCopy(mutator, callback) {
     if (mutator) mutator(api);
     return callback(dir, api);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(path.dirname(dir), { recursive: true, force: true });
   }
 }
 
@@ -1058,6 +1061,75 @@ test('dist scan passes a clean bundle and rejects forbidden markers, fixture lea
     assert.ok(fixtureLeak.issues.some((issue) => issue.kind === 'fixture-leak'));
   } finally {
     fs.rmSync(fixtureLeakDir, { recursive: true, force: true });
+  }
+
+  // Synthetic fixture audio (binary clips) must never ship in dist either.
+  const audioFixtureNameDir = tmpDir('samjho-dist-audio-name-');
+  const audioFixtureSentinelDir = tmpDir('samjho-dist-audio-sentinel-');
+  const audioSafeDir = tmpDir('samjho-dist-audio-safe-');
+  try {
+    const header = Buffer.alloc(64, 0);
+    header.write('ID3', 0, 'ascii');
+    header[10] = 0xff;
+    header[11] = 0xfb;
+    header[12] = 0x90;
+    header[13] = 0x64;
+    fs.mkdirSync(path.join(audioFixtureNameDir, 'audio'), { recursive: true });
+    fs.writeFileSync(
+      path.join(audioFixtureNameDir, 'audio', 'fixture-date-en.mp3'),
+      header,
+    );
+    const named = scanDist({
+      distDir: audioFixtureNameDir,
+      contentRoot,
+      generatedPath: generated,
+    });
+    assert.equal(named.ok, false);
+    assert.ok(
+      named.issues.some(
+        (issue) => issue.kind === 'fixture-leak' && /test fixture audio file/.test(issue.message),
+      ),
+      formatScanReport(named),
+    );
+
+    fs.mkdirSync(path.join(audioFixtureSentinelDir, 'audio'), { recursive: true });
+    const sentinelClip = Buffer.concat([
+      header,
+      Buffer.from('SAMJHO-FIXTURE-AUDIO-TEST-ONLY date en', 'ascii'),
+    ]);
+    fs.writeFileSync(path.join(audioFixtureSentinelDir, 'audio', 'date-en.mp3'), sentinelClip);
+    const sentinel = scanDist({
+      distDir: audioFixtureSentinelDir,
+      contentRoot,
+      generatedPath: generated,
+    });
+    assert.equal(sentinel.ok, false);
+    assert.ok(
+      sentinel.issues.some(
+        (issue) =>
+          issue.kind === 'fixture-leak' && /fixture audio marker/.test(issue.message),
+      ),
+      formatScanReport(sentinel),
+    );
+
+    fs.mkdirSync(path.join(audioSafeDir, 'audio'), { recursive: true });
+    const safeClip = Buffer.alloc(64, 0);
+    safeClip.write('ID3', 0, 'ascii');
+    safeClip[10] = 0xff;
+    safeClip[11] = 0xfb;
+    safeClip[12] = 0x90;
+    safeClip[13] = 0x64;
+    fs.writeFileSync(path.join(audioSafeDir, 'audio', 'date-en.mp3'), safeClip);
+    const safe = scanDist({
+      distDir: audioSafeDir,
+      contentRoot,
+      generatedPath: generated,
+    });
+    assert.equal(safe.ok, true, formatScanReport(safe));
+  } finally {
+    fs.rmSync(audioFixtureNameDir, { recursive: true, force: true });
+    fs.rmSync(audioFixtureSentinelDir, { recursive: true, force: true });
+    fs.rmSync(audioSafeDir, { recursive: true, force: true });
     fs.rmSync(generatedDir, { recursive: true, force: true });
   }
 

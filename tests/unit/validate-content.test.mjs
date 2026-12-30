@@ -13,12 +13,15 @@ import {
   P1_CHEQUE_FIELDS,
   APPROVED_SCHEME_IDS,
 } from '../../scripts/validate-content.mjs';
+import { validateAudioContent } from '../../scripts/validate-audio.mjs';
 import { classifyContentUrl, isOfficialHost } from '../../scripts/content-allowlist.mjs';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(testDir, '..', '..');
 const script = path.join(root, 'scripts', 'validate-content.mjs');
+const audioScript = path.join(root, 'scripts', 'validate-audio.mjs');
 const fixtureRoot = path.join(root, 'tests', 'fixtures', 'content-verified');
+const fixturePublicRoot = path.join(root, 'tests', 'fixtures', 'public');
 const FIXED_NOW = '2026-12-30';
 
 const FILE_BY_KEY = {
@@ -34,12 +37,19 @@ function runCli(args) {
   return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: 'utf8' });
 }
 
+function runAudioCli(args) {
+  return spawnSync(process.execPath, [audioScript, ...args], { cwd: root, encoding: 'utf8' });
+}
+
 function makeFixture(mutator) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'samjho-content-'));
   fs.cpSync(fixtureRoot, dir, { recursive: true });
+  const publicRoot = path.join(dir, 'public');
+  fs.cpSync(fixturePublicRoot, publicRoot, { recursive: true });
   if (mutator) {
     const api = {
       dir,
+      publicRoot,
       read(key) {
         return JSON.parse(fs.readFileSync(path.join(dir, FILE_BY_KEY[key]), 'utf8'));
       },
@@ -54,10 +64,15 @@ function makeFixture(mutator) {
   return dir;
 }
 
-function validateFixture(mutator, { mode = 'release', now = FIXED_NOW } = {}) {
+function validateFixture(mutator, { mode = 'release', now = FIXED_NOW, publicRoot } = {}) {
   const dir = makeFixture(mutator);
   try {
-    return validateContent({ root: dir, mode, now });
+    return validateContent({
+      root: dir,
+      mode,
+      now,
+      publicRoot: publicRoot ?? path.join(dir, 'public'),
+    });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -160,6 +175,91 @@ test('CLI: fixture passes release, current drafts pass draft mode and fail relea
   assert.match(releaseRun.stdout, /missing or invalid audio metadata/);
   assert.match(releaseRun.stdout, /\[hindi\] \d+ issue\(s\)/);
   assert.match(releaseRun.stdout, /requires hi-IN text/);
+});
+
+test('CLI: --public-root/--assets-root aliases and standalone validate-audio', () => {
+  const dir = makeFixture();
+  const publicRoot = path.join(dir, 'public');
+  try {
+    const passPublic = runCli([
+      '--mode=release',
+      `--root=${dir}`,
+      `--public-root=${publicRoot}`,
+      `--now=${FIXED_NOW}`,
+    ]);
+    assert.equal(passPublic.status, 0, passPublic.stdout + passPublic.stderr);
+    const passAssets = runCli([
+      '--mode=release',
+      `--root=${dir}`,
+      `--assets-root=${publicRoot}`,
+      `--now=${FIXED_NOW}`,
+    ]);
+    assert.equal(passAssets.status, 0, passAssets.stdout + passAssets.stderr);
+
+    const defaultMissing = runCli([
+      '--mode=release',
+      `--root=${dir}`,
+      `--now=${FIXED_NOW}`,
+    ]);
+    assert.equal(defaultMissing.status, 1);
+    assert.match(defaultMissing.stdout, /missing audio file for date \(en\)/);
+
+    const audioPass = runAudioCli([
+      '--mode=release',
+      `--root=${dir}`,
+      `--public-root=${publicRoot}`,
+      `--now=${FIXED_NOW}`,
+    ]);
+    assert.equal(audioPass.status, 0, audioPass.stdout + audioPass.stderr);
+    assert.match(audioPass.stdout, /PASS/);
+
+    const audioAlias = runAudioCli([
+      '--mode=release',
+      `--root=${fixtureRoot}`,
+      `--assets-root=${fixturePublicRoot}`,
+      `--now=${FIXED_NOW}`,
+    ]);
+    assert.equal(audioAlias.status, 0, audioAlias.stdout + audioAlias.stderr);
+
+    const audioDraft = runAudioCli(['--mode=draft', `--root=${dir}`, `--now=${FIXED_NOW}`]);
+    assert.equal(audioDraft.status, 0, audioDraft.stdout + audioDraft.stderr);
+
+    const audioReleaseDraft = runAudioCli(['--mode=release', `--now=${FIXED_NOW}`]);
+    assert.equal(audioReleaseDraft.status, 1);
+    assert.match(audioReleaseDraft.stdout, /\[audio\]/);
+    assert.match(audioReleaseDraft.stdout, /missing audio file|missing or invalid audio metadata/);
+    assert.doesNotMatch(audioReleaseDraft.stdout, /\[status\]/);
+
+    const layoutBase = fs.mkdtempSync(path.join(os.tmpdir(), 'samjho-layout-'));
+    try {
+      const contentDir = path.join(layoutBase, 'content');
+      const siblingPublic = path.join(layoutBase, 'public');
+      fs.cpSync(fixtureRoot, contentDir, { recursive: true });
+      fs.cpSync(fixturePublicRoot, siblingPublic, { recursive: true });
+      const layoutRun = runCli([
+        '--mode=release',
+        `--root=${contentDir}`,
+        `--now=${FIXED_NOW}`,
+      ]);
+      assert.equal(layoutRun.status, 0, layoutRun.stdout + layoutRun.stderr);
+      const layoutAudioRun = runAudioCli([
+        '--mode=release',
+        `--root=${contentDir}`,
+        `--now=${FIXED_NOW}`,
+      ]);
+      assert.equal(layoutAudioRun.status, 0, layoutAudioRun.stdout + layoutAudioRun.stderr);
+    } finally {
+      fs.rmSync(layoutBase, { recursive: true, force: true });
+    }
+
+    assert.equal(runCli(['--public-root']).status, 2);
+    assert.equal(runCli(['--assets-root=']).status, 2);
+    assert.equal(runAudioCli(['--wat']).status, 2);
+    assert.equal(runAudioCli(['--mode=ship']).status, 2);
+    assert.equal(runAudioCli(['--public-root']).status, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('CLI: --now is deterministic and drives freshness expiry', () => {
@@ -629,9 +729,39 @@ test('audio manifest: counts, duplicates, field/lang coverage, src, metadata, to
       d[0].scriptHash = null;
       write('audio', d);
     }, 'scriptHash'],
+    ['malformed scriptHash', ({ read, write }) => {
+      const d = read('audio');
+      d[0].scriptHash = 'not-a-sha256-digest';
+      write('audio', d);
+    }, '64-character lowercase SHA-256 hex digest'],
+    ['uppercase scriptHash', ({ read, write }) => {
+      const d = read('audio');
+      d[0].scriptHash = d[0].scriptHash.toUpperCase();
+      write('audio', d);
+    }, '64-character lowercase SHA-256 hex digest'],
+    ['short scriptHash', ({ read, write }) => {
+      const d = read('audio');
+      d[0].scriptHash = d[0].scriptHash.slice(0, 63);
+      write('audio', d);
+    }, '64-character lowercase SHA-256 hex digest'],
+    ['unsupported extension', ({ read, write }) => {
+      const d = read('audio');
+      d[0].src = '/audio/date-en.wav';
+      write('audio', d);
+    }, 'src must match /audio/<name>.mp3 or .opus'],
     ['invalid duration', ({ read, write }) => {
       const d = read('audio');
       d[0].durationSec = 0;
+      write('audio', d);
+    }, 'durationSec'],
+    ['negative duration', ({ read, write }) => {
+      const d = read('audio');
+      d[0].durationSec = -5;
+      write('audio', d);
+    }, 'durationSec'],
+    ['over-long duration', ({ read, write }) => {
+      const d = read('audio');
+      d[0].durationSec = 601;
       write('audio', d);
     }, 'durationSec'],
     ['invalid size', ({ read, write }) => {
@@ -639,6 +769,16 @@ test('audio manifest: counts, duplicates, field/lang coverage, src, metadata, to
       d[0].sizeBytes = 12.5;
       write('audio', d);
     }, 'sizeBytes'],
+    ['zero size', ({ read, write }) => {
+      const d = read('audio');
+      d[0].sizeBytes = 0;
+      write('audio', d);
+    }, 'sizeBytes'],
+    ['whitespace licence', ({ read, write }) => {
+      const d = read('audio');
+      d[0].licence = '   ';
+      write('audio', d);
+    }, 'licence'],
     ['total over 3 MB', ({ read, write }) => {
       const d = read('audio');
       d.forEach((entry) => { entry.sizeBytes = 200000; });
@@ -649,6 +789,11 @@ test('audio manifest: counts, duplicates, field/lang coverage, src, metadata, to
       d.find((entry) => entry.lang === 'hi').qaBy = 'Some Other Reviewer';
       write('audio', d);
     }, "Hinglish audio qaBy must be the field's hiReviewedBy"],
+    ['extra entry (wrong count)', ({ read, write }) => {
+      const d = read('audio');
+      d.push(appendToFirstKey(d[0]));
+      write('audio', d);
+    }, 'expected 16 audio entries'],
     ['not an array', ({ write }) => {
       write('audio', { entries: [] });
     }, 'top-level array'],
@@ -658,6 +803,140 @@ test('audio manifest: counts, duplicates, field/lang coverage, src, metadata, to
     assert.equal(result.ok, false, label);
     expectFailure(result, label === 'not an array' ? 'structure' : 'audio', pattern);
   }
+});
+
+test('audio static assets: missing, empty/truncated, magic mismatch, size mismatch and actual total', () => {
+  const cases = [
+    ['missing file', ({ publicRoot }) => {
+      fs.rmSync(path.join(publicRoot, 'audio', 'fixture-date-en.mp3'));
+    }, /missing audio file for date \(en\).*fixture-date-en\.mp3/],
+    ['directory instead of file', ({ publicRoot }) => {
+      const file = path.join(publicRoot, 'audio', 'fixture-date-en.mp3');
+      fs.rmSync(file);
+      fs.mkdirSync(file);
+    }, /not a regular file.*fixture-date-en\.mp3/],
+    ['empty file', ({ publicRoot }) => {
+      fs.writeFileSync(path.join(publicRoot, 'audio', 'fixture-date-en.mp3'), Buffer.alloc(0));
+    }, /empty \(0 bytes\).*fixture-date-en\.mp3/],
+    ['truncated file', ({ read, write, publicRoot }) => {
+      fs.writeFileSync(
+        path.join(publicRoot, 'audio', 'fixture-date-en.mp3'),
+        Buffer.from('ID3', 'ascii'),
+      );
+      const d = read('audio');
+      d[0].sizeBytes = 3;
+      write('audio', d);
+    }, /truncated or invalid MP3 header/],
+    ['renamed junk with .mp3 extension', ({ read, write, publicRoot }) => {
+      const junk = Buffer.from('this is not an mp3 file', 'ascii');
+      fs.writeFileSync(path.join(publicRoot, 'audio', 'fixture-date-en.mp3'), junk);
+      const d = read('audio');
+      d[0].sizeBytes = junk.length;
+      write('audio', d);
+    }, /not a valid MP3 header \(expected ID3 tag or MPEG frame sync 0xFF Ex\/Fx/],
+    ['OggS without OpusHead', ({ read, write, publicRoot }) => {
+      const bytes = Buffer.alloc(64, 0);
+      bytes.write('OggS', 0, 'ascii');
+      fs.writeFileSync(path.join(publicRoot, 'audio', 'fixture-date-en.opus'), bytes);
+      const d = read('audio');
+      d[0].src = '/audio/fixture-date-en.opus';
+      d[0].sizeBytes = bytes.length;
+      write('audio', d);
+    }, /not a valid Opus file \(expected OggS container with OpusHead/],
+    ['sizeBytes mismatch', ({ read, write }) => {
+      const d = read('audio');
+      d[0].sizeBytes += 1;
+      write('audio', d);
+    }, /audio size mismatch for date \(en\).*manifest sizeBytes 257, actual file 256 bytes/],
+  ];
+  for (const [label, mutator, pattern] of cases) {
+    const result = validateFixture(mutator);
+    assert.equal(result.ok, false, label);
+    expectFailure(result, 'audio', pattern);
+  }
+
+  const opus = validateFixture(({ read, write, publicRoot }) => {
+    const bytes = Buffer.alloc(64, 0);
+    bytes.write('OggS', 0, 'ascii');
+    bytes.write('OpusHead', 28, 'ascii');
+    fs.writeFileSync(path.join(publicRoot, 'audio', 'fixture-date-en.opus'), bytes);
+    const d = read('audio');
+    d[0].src = '/audio/fixture-date-en.opus';
+    d[0].sizeBytes = bytes.length;
+    write('audio', d);
+  });
+  expectPass(opus, 'valid .opus clip');
+
+  const uppercase = validateFixture(({ read, write, publicRoot }) => {
+    const source = path.join(publicRoot, 'audio', 'fixture-date-en.mp3');
+    const target = path.join(publicRoot, 'audio', 'Fixture-Date-EN.MP3');
+    fs.copyFileSync(source, target);
+    const d = read('audio');
+    d[0].src = '/audio/Fixture-Date-EN.MP3';
+    write('audio', d);
+  });
+  expectPass(uppercase, 'uppercase .MP3 extension accepted case-insensitively');
+
+  const bigTotal = validateFixture(({ read, write, publicRoot }) => {
+    const size = 188_000;
+    const big = Buffer.alloc(size, 0);
+    big.write('ID3', 0, 'ascii');
+    big[3] = 0x04;
+    big[10] = 0xff;
+    big[11] = 0xfb;
+    big[12] = 0x90;
+    big[13] = 0x64;
+    const d = read('audio');
+    for (const entry of d) {
+      const filename = entry.src.slice('/audio/'.length);
+      fs.writeFileSync(path.join(publicRoot, 'audio', filename), big);
+      entry.sizeBytes = size;
+    }
+    write('audio', d);
+  });
+  expectFailure(
+    bigTotal,
+    'audio',
+    /total actual audio size 3008000 bytes exceeds 3 MB \(3000000 bytes\)/,
+  );
+
+  const draftWithoutAssets = validateFixture(
+    ({ publicRoot }) => {
+      fs.rmSync(path.join(publicRoot, 'audio'), { recursive: true, force: true });
+    },
+    { mode: 'draft' },
+  );
+  expectPass(draftWithoutAssets, 'draft mode skips physical asset checks');
+});
+
+test('default public root resolves next to the content root; current drafts stay structural-only', () => {
+  const fixtureDefault = validateContent({ root: fixtureRoot, mode: 'release', now: FIXED_NOW });
+  expectPass(fixtureDefault, 'fixture default sibling public root');
+  assert.equal(fixtureDefault.publicRoot, path.resolve(fixturePublicRoot));
+
+  const contentRoot = path.join(root, 'content');
+  const draft = validateContent({ root: contentRoot, mode: 'draft', now: FIXED_NOW });
+  expectPass(draft, 'current draft content');
+  assert.equal(draft.publicRoot, path.resolve(root, 'public'));
+
+  const release = validateContent({ root: contentRoot, mode: 'release', now: FIXED_NOW });
+  assert.equal(release.ok, false);
+  expectFailure(release, 'audio', /missing audio file|missing or invalid audio metadata/);
+
+  const audioOnly = validateAudioContent({ root: contentRoot, mode: 'release', now: FIXED_NOW });
+  assert.equal(audioOnly.ok, false);
+  assert.equal(
+    audioOnly.issues.every(
+      (issue) =>
+        issue.category === 'audio' ||
+        issue.category === 'waivers' ||
+        issue.path === 'audio' ||
+        issue.path.startsWith('audio[') ||
+        issue.path.startsWith('audio.') ||
+        issue.path.startsWith('audio/'),
+    ),
+    true,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -924,20 +1203,26 @@ test('verified fixtures are clearly test-only and never referenced by app source
   assert.ok(fs.existsSync(path.join(fixtureRoot, 'README.md')));
   assert.match(fs.readFileSync(path.join(fixtureRoot, 'README.md'), 'utf8'), /NEVER SHIP/);
 
-  const markers = ['tests/fixtures/content-verified', 'Fixture Verifier (test only)', 'Fixture Reviewer (test only)'];
+  const markers = [
+    'tests/fixtures/content-verified',
+    'Fixture Verifier (test only)',
+    'Fixture Reviewer (test only)',
+    'SAMJHO-FIXTURE-AUDIO-TEST-ONLY',
+  ];
   const scanDirs = ['src', 'public', 'content'];
   const walk = (dir, files = []) => {
     if (!fs.existsSync(dir)) return files;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full, files);
-      else if (/\.(ts|tsx|js|jsx|mjs|json|css|html|txt|md|svg)$/.test(entry.name)) files.push(full);
+      else if (/\.(ts|tsx|js|jsx|mjs|json|css|html|txt|md|svg|mp3|opus)$/i.test(entry.name)) files.push(full);
     }
     return files;
   };
+  const audioMarkers = [/^(?:fixture-.*\.(?:mp3|opus))$/i];
   for (const dir of scanDirs) {
     for (const file of walk(path.join(root, dir))) {
-      const content = fs.readFileSync(file, 'utf8');
+      const content = fs.readFileSync(file, 'latin1');
       for (const marker of markers) {
         assert.equal(
           content.includes(marker),
@@ -945,13 +1230,30 @@ test('verified fixtures are clearly test-only and never referenced by app source
           `${path.relative(root, file)} must not reference fixture marker: ${marker}`,
         );
       }
+      const relative = path.relative(path.join(root, dir), file).replace(/\\/g, '/');
+      for (const pattern of audioMarkers) {
+        assert.equal(
+          pattern.test(relative),
+          false,
+          `${path.relative(root, file)} must not contain fixture audio clips`,
+        );
+      }
     }
+  }
+
+  // The synthetic test clips live only under tests/fixtures/public/audio.
+  const fixtureAudioDir = path.join(fixturePublicRoot, 'audio');
+  const fixtureClips = fs.readdirSync(fixtureAudioDir).filter((name) => /\.mp3$/i.test(name));
+  assert.equal(fixtureClips.length, 16);
+  for (const clip of fixtureClips) {
+    const bytes = fs.readFileSync(path.join(fixtureAudioDir, clip));
+    assert.ok(bytes.includes(Buffer.from('SAMJHO-FIXTURE-AUDIO-TEST-ONLY')), clip);
   }
 
   const distDir = path.join(root, 'dist');
   if (fs.existsSync(distDir)) {
     for (const file of walk(distDir)) {
-      const content = fs.readFileSync(file, 'utf8');
+      const content = fs.readFileSync(file, 'latin1');
       for (const marker of markers) {
         assert.equal(
           content.includes(marker),

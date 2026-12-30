@@ -8,7 +8,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "date",
@@ -19,7 +19,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "payee",
@@ -30,7 +30,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "payee",
@@ -41,7 +41,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "amount-figures",
@@ -52,7 +52,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "amount-figures",
@@ -63,7 +63,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "amount-words",
@@ -74,7 +74,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "amount-words",
@@ -85,7 +85,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "crossing",
@@ -96,7 +96,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "crossing",
@@ -107,7 +107,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "signature",
@@ -118,7 +118,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "signature",
@@ -129,7 +129,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "cheque-number",
@@ -140,7 +140,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "cheque-number",
@@ -151,7 +151,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "micr-band",
@@ -162,7 +162,7 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   },
   {
     "fieldId": "micr-band",
@@ -173,6 +173,6 @@
     "qaOn": "2026-12-29",
     "licence": "Test fixture licence — synthetic audio, not for production use",
     "durationSec": 12,
-    "sizeBytes": 30000
+    "sizeBytes": 256
   }
 ]

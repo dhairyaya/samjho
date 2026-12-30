@@ -22,7 +22,11 @@ import {
   ALL_CHEQUE_FIELDS,
   APPROVED_SCHEME_IDS,
   LIMITS,
+  defaultPublicRoot,
+  inspectAudioAsset,
+  isValidAudioSrc,
   isValidIsoDate,
+  isValidScriptHash,
   todayIso,
 } from './validate-content.mjs';
 
@@ -42,7 +46,6 @@ const BANNED_SHIPPED_STRING = /unverified|\btodo\b|\btbd\b|lorem|placeholder|com
 const TRUST_CLAIM = /official\s+samjho|government\s+app|best\s+bank|best\s+scheme|सरकारी\s+(?:ऐप|वेबसाइट)/i;
 const VERDICT_WORD = /\b(?:eligible|ineligible|qualifies|qualified|guaranteed)\b/i;
 const DEVANAGARI = /[\u0900-\u097F]/;
-const AUDIO_SRC = /^\/audio\/[a-z0-9][a-z0-9._-]*\.(mp3|opus)$/;
 
 const VERDICT_KEYS = new Set([
   'title',
@@ -609,10 +612,10 @@ function compileAudio(manifest, ctx, keptFieldsById, omittedStrings) {
         if (!isPlainObject(raw)) return null;
         if (!isNonEmptyString(raw.fieldId) || !keptFieldsById.has(raw.fieldId)) return null;
         if (!AUDIO_LANGS.includes(raw.lang)) return null;
-        if (typeof raw.src !== 'string' || !AUDIO_SRC.test(raw.src) || raw.src.includes('..')) {
+        if (!isValidAudioSrc(raw.src)) {
           return null;
         }
-        if (!isNonEmptyString(raw.scriptHash) || !isSafeString(raw.scriptHash)) return null;
+        if (!isValidScriptHash(raw.scriptHash)) return null;
         if (!isNonEmptyString(raw.qaBy) || !isSafeString(raw.qaBy)) return null;
         if (typeof raw.qaOn !== 'string' || !isValidIsoDate(raw.qaOn) || raw.qaOn > ctx.now) {
           return null;
@@ -627,10 +630,13 @@ function compileAudio(manifest, ctx, keptFieldsById, omittedStrings) {
           return null;
         }
         if (!Number.isInteger(raw.sizeBytes) || raw.sizeBytes <= 0) return null;
-        if (totalBytes + raw.sizeBytes > LIMITS.audio.maxTotalBytes) return null;
+        const asset = inspectAudioAsset({ entry: raw, publicRoot: ctx.publicRoot });
+        if (!asset.ok || asset.size === null) return null;
+        if (totalBytes + asset.size > LIMITS.audio.maxTotalBytes) return null;
 
         const pair = `${raw.fieldId}:${raw.lang}`;
-        if (seenPairs.has(pair) || seenSrc.has(raw.src)) return null;
+        const srcKey = raw.src.toLowerCase();
+        if (seenPairs.has(pair) || seenSrc.has(srcKey)) return null;
 
         if (raw.lang === 'hi') {
           const field = keptFieldsById.get(raw.fieldId);
@@ -654,7 +660,7 @@ function compileAudio(manifest, ctx, keptFieldsById, omittedStrings) {
       omittedStrings,
       (entry) => {
         seenPairs.add(`${entry.fieldId}:${entry.lang}`);
-        seenSrc.add(entry.src);
+        seenSrc.add(entry.src.toLowerCase());
         totalBytes += entry.sizeBytes;
       },
     );
@@ -716,13 +722,24 @@ function compileWaivers(data, ctx, omittedStrings) {
   };
 }
 
-export function compileContent({ root, now } = {}) {
+export function compileContent({ root, now, publicRoot, assetsRoot } = {}) {
   if (!root) throw new CompileError('root is required');
   const resolvedRoot = path.resolve(root);
   const resolvedNow = now === undefined || now === null ? todayIso() : now;
   if (!isValidIsoDate(resolvedNow)) {
     throw new CompileError(`--now must be a valid ISO date (YYYY-MM-DD): ${resolvedNow}`);
   }
+  const publicRootOption = publicRoot ?? assetsRoot;
+  if (
+    publicRootOption !== undefined &&
+    publicRootOption !== null &&
+    (typeof publicRootOption !== 'string' || publicRootOption.trim() === '')
+  ) {
+    throw new CompileError('publicRoot/assetsRoot must be a non-empty directory path');
+  }
+  const resolvedPublicRoot = publicRootOption
+    ? path.resolve(publicRootOption)
+    : defaultPublicRoot(resolvedRoot);
 
   const rawSources = requireArray(requireSchemaVersionAndReturn(readRequiredFile(resolvedRoot, 'sources.json'), 'sources.json'), 'sources', 'sources.json');
   const rawChecklist = readRequiredFile(resolvedRoot, 'checklist.json');
@@ -735,7 +752,11 @@ export function compileContent({ root, now } = {}) {
   const usedSourceIds = new Set();
 
   const sourceResult = buildValidSources(rawSources, { now: resolvedNow }, omittedStrings);
-  const ctx = { now: resolvedNow, validSources: sourceResult.candidates };
+  const ctx = {
+    now: resolvedNow,
+    validSources: sourceResult.candidates,
+    publicRoot: resolvedPublicRoot,
+  };
 
   const checklistResult = compileChecklist(rawChecklist, ctx, omittedStrings, usedSourceIds);
   const chequeResult = compileCheque(rawCheque, ctx, omittedStrings, usedSourceIds);
@@ -818,7 +839,14 @@ export function writeCompiledContent(result, outputPath) {
 }
 
 function parseCliArgs(argv) {
-  const options = { root: null, out: null, now: null, help: false };
+  const options = {
+    root: null,
+    out: null,
+    now: null,
+    publicRoot: null,
+    assetsRoot: null,
+    help: false,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help' || arg === '-h') {
@@ -827,7 +855,7 @@ function parseCliArgs(argv) {
     }
     const eq = arg.indexOf('=');
     const name = eq >= 0 ? arg.slice(0, eq) : arg;
-    if (!['--root', '--out', '--now'].includes(name)) {
+    if (!['--root', '--out', '--now', '--public-root', '--assets-root'].includes(name)) {
       throw new Error(`unknown argument: ${arg}`);
     }
     let value;
@@ -842,6 +870,8 @@ function parseCliArgs(argv) {
     if (name === '--root') options.root = value;
     else if (name === '--out') options.out = value;
     else if (name === '--now') options.now = value;
+    else if (name === '--public-root') options.publicRoot = value;
+    else if (name === '--assets-root') options.assetsRoot = value;
   }
   if (options.now !== null && !isValidIsoDate(options.now)) {
     throw new Error(`--now must be a valid ISO date (YYYY-MM-DD) (got "${options.now}")`);
@@ -857,15 +887,17 @@ function main() {
     options = parseCliArgs(process.argv.slice(2));
   } catch (error) {
     console.error(`compile-content: ${error.message}`);
-    console.error('Usage: node scripts/compile-content.mjs [--root=DIR] [--out=FILE] [--now=YYYY-MM-DD]');
+    console.error('Usage: node scripts/compile-content.mjs [--root=DIR] [--out=FILE] [--public-root=DIR|--assets-root=DIR] [--now=YYYY-MM-DD]');
     process.exitCode = 2;
     return;
   }
   if (options.help) {
-    console.log('Usage: node scripts/compile-content.mjs [--root=DIR] [--out=FILE] [--now=YYYY-MM-DD]');
-    console.log('  --root  content directory to compile (default: <repo>/content)');
-    console.log('  --out   compiled JSON output (default: <repo>/src/generated/content.json)');
-    console.log('  --now   build clock ISO date for freshness checks (default: today, UTC)');
+    console.log('Usage: node scripts/compile-content.mjs [--root=DIR] [--out=FILE] [--public-root=DIR|--assets-root=DIR] [--now=YYYY-MM-DD]');
+    console.log('  --root         content directory to compile (default: <repo>/content)');
+    console.log('  --out          compiled JSON output (default: <repo>/src/generated/content.json)');
+    console.log('  --public-root  static asset root checked for audio clips (default: sibling public/ next to --root)');
+    console.log('  --assets-root  alias for --public-root');
+    console.log('  --now          build clock ISO date for freshness checks (default: today, UTC)');
     return;
   }
   const root = options.root
@@ -874,9 +906,13 @@ function main() {
   const out = options.out
     ? path.resolve(process.cwd(), options.out)
     : path.join(projectRoot, 'src', 'generated', 'content.json');
+  const publicRootOption = options.publicRoot ?? options.assetsRoot;
+  const publicRoot = publicRootOption
+    ? path.resolve(process.cwd(), publicRootOption)
+    : undefined;
 
   try {
-    const result = compileContent({ root, now: options.now ?? undefined });
+    const result = compileContent({ root, now: options.now ?? undefined, publicRoot });
     writeCompiledContent(result, out);
     console.log(formatCompileReport(result, out));
   } catch (error) {

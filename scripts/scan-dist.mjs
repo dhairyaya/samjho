@@ -21,6 +21,13 @@ export class DistScanError extends Error {
 }
 
 const SCAN_EXTENSIONS = /\.(html|js|css|json|txt|webmanifest|xml|svg)$/i;
+const AUDIO_EXTENSIONS = /\.(mp3|opus)$/i;
+const AUDIO_ASSET_PATH = /(?:^|[\\/])audio[\\/]/i;
+const FIXTURE_AUDIO_FILENAME = /(?:^|[\\/])fixture-[^\\/]+\.(?:mp3|opus)$/i;
+const BINARY_FIXTURE_MARKERS = [
+  { name: 'fixture-audio-sentinel', pattern: /SAMJHO-FIXTURE-AUDIO-TEST-ONLY/ },
+  { name: 'fixture-audio-dir', pattern: /tests[\\/]fixtures[\\/]public[\\/]audio/i },
+];
 
 const FORBIDDEN_MARKERS = [
   { name: 'status:unverified', pattern: /["']status["']\s*:\s*["']unverified["']/i },
@@ -37,6 +44,7 @@ const FORBIDDEN_MARKERS = [
   { name: 'fixture-dir', pattern: /tests[\\/]fixtures[\\/]content-(?:verified|mixed)/i },
   { name: 'fixture-hindi-sentinel', pattern: /SYNTHETIC-HINDI-FIXTURE-NOT-FOR-PRODUCTION/ },
   { name: 'fixture-mixed-sentinel', pattern: /MIXED-DROP-CONTENT-SENTINEL/ },
+  { name: 'fixture-audio-sentinel', pattern: /SAMJHO-FIXTURE-AUDIO-TEST-ONLY/ },
 ];
 
 function readJsonIfExists(filePath) {
@@ -212,8 +220,14 @@ export function scanDist({ distDir, contentRoot, generatedPath } = {}) {
   const excludedCandidates = new Set([...candidates, ...compiledStrings]);
   const fixtureCandidates = collectFixtureCandidates(excludedCandidates);
 
-  const files = walkFiles(resolvedDist).filter((file) => SCAN_EXTENSIONS.test(file));
-  if (files.length === 0) {
+  const allFiles = walkFiles(resolvedDist);
+  const files = allFiles.filter((file) => SCAN_EXTENSIONS.test(file));
+  const audioFiles = allFiles.filter((file) => {
+    if (SCAN_EXTENSIONS.test(file)) return false;
+    const relative = path.relative(resolvedDist, file).replace(/\\/g, '/');
+    return AUDIO_EXTENSIONS.test(file) || AUDIO_ASSET_PATH.test(relative);
+  });
+  if (files.length === 0 && audioFiles.length === 0) {
     throw new DistScanError(`no scanable files found in ${resolvedDist}`);
   }
 
@@ -258,10 +272,52 @@ export function scanDist({ distDir, contentRoot, generatedPath } = {}) {
     }
   }
 
+  // Audio clips are binary, so scan them as latin1 text for fixture sentinels,
+  // fixture paths/names and uncompiled content references.
+  for (const file of audioFiles) {
+    const relative = path.relative(resolvedDist, file).replace(/\\/g, '/');
+    if (FIXTURE_AUDIO_FILENAME.test(relative)) {
+      addIssue(file, 'fixture-leak', `test fixture audio file must not ship: ${relative}`);
+    }
+    const contents = fs.readFileSync(file).toString('latin1');
+    for (const marker of BINARY_FIXTURE_MARKERS) {
+      if (marker.pattern.test(contents)) {
+        addIssue(
+          file,
+          'fixture-leak',
+          `contains test fixture audio marker ${marker.name}`,
+        );
+      }
+    }
+    for (const candidate of candidates) {
+      if (isCoveredByCompiled(candidate, compiledStrings, compiledUrlPrefixes)) continue;
+      if (contents.includes(candidate)) {
+        const preview =
+          candidate.length > 80 ? `${candidate.slice(0, 77)}...` : candidate;
+        addIssue(
+          file,
+          'draft-leak',
+          `contains content not cleared by the compiler: ${JSON.stringify(preview)}`,
+        );
+      }
+    }
+    for (const candidate of fixtureCandidates) {
+      if (contents.includes(candidate)) {
+        const preview =
+          candidate.length > 80 ? `${candidate.slice(0, 77)}...` : candidate;
+        addIssue(
+          file,
+          'fixture-leak',
+          `contains test fixture content: ${JSON.stringify(preview)}`,
+        );
+      }
+    }
+  }
+
   return {
     ok: issues.length === 0,
     dist: resolvedDist,
-    scannedFiles: files.length,
+    scannedFiles: files.length + audioFiles.length,
     candidateCount: candidates.size + fixtureCandidates.size,
     issues,
   };

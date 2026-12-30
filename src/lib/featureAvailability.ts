@@ -203,7 +203,8 @@ const SCHEME_GENDERS = new Set(['any', 'female', 'male', 'other', 'unspecified']
 const SCHEME_STATUSES = new Set(['student', 'working', 'job-seeking', 'any', 'unspecified']);
 
 const BRACKET_TOKEN = /\[[^\]\n]{1,120}\]|\{\{[^}]*\}\}/;
-const AUDIO_SRC = /^\/audio\/[a-z0-9][a-z0-9._-]*\.(mp3|opus)$/;
+const AUDIO_SRC = /^\/audio\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:mp3|opus)$/i;
+const SCRIPT_HASH = /^[0-9a-f]{64}$/;
 
 // Built from pieces so app-source scans never match the guard's own pattern.
 const FORBIDDEN_OUTPUT_MARKER = new RegExp(
@@ -531,7 +532,7 @@ function isValidAudioEntry(entry: unknown, now: string): entry is CompiledAudioE
   if (typeof entry.src !== 'string' || !AUDIO_SRC.test(entry.src) || entry.src.includes('..')) {
     return false;
   }
-  if (!isNonEmptyString(entry.scriptHash)) return false;
+  if (typeof entry.scriptHash !== 'string' || !SCRIPT_HASH.test(entry.scriptHash)) return false;
   if (!isNonEmptyString(entry.qaBy)) return false;
   if (!isValidIsoDate(entry.qaOn) || entry.qaOn > now) return false;
   if (!isNonEmptyString(entry.licence)) return false;
@@ -578,11 +579,12 @@ function validateAudioCoverage(
       return { ok: false, entries: [], byField: new Map() };
     }
     const pair = `${raw.fieldId}:${raw.lang}`;
-    if (seenPairs.has(pair) || seenSrc.has(raw.src)) {
+    const srcKey = raw.src.toLowerCase();
+    if (seenPairs.has(pair) || seenSrc.has(srcKey)) {
       return { ok: false, entries: [], byField: new Map() };
     }
     seenPairs.add(pair);
-    seenSrc.add(raw.src);
+    seenSrc.add(srcKey);
     totalBytes += raw.sizeBytes;
     entries.push(raw);
     const slot = byField.get(raw.fieldId) ?? {};
@@ -713,10 +715,11 @@ export function selectChequeRuntime(
       if (!field) continue;
       if (!audioMatchesField(raw, field)) continue;
       const pair = `${raw.fieldId}:${raw.lang}`;
-      if (seenPairs.has(pair) || seenSrc.has(raw.src)) continue;
+      const srcKey = raw.src.toLowerCase();
+      if (seenPairs.has(pair) || seenSrc.has(srcKey)) continue;
       if (totalBytes + raw.sizeBytes > LAUNCH_FLOORS.cheque.maxAudioBytes) continue;
       seenPairs.add(pair);
-      seenSrc.add(raw.src);
+      seenSrc.add(srcKey);
       totalBytes += raw.sizeBytes;
       validEntries.push(raw);
     }

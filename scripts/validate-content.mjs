@@ -8,8 +8,18 @@
 //           Hindi-reviewed, audio-QA-signed (or covered by a recorded waiver),
 //           placeholder-free and free of banned shipped strings/claims.
 //
-// CLI: node scripts/validate-content.mjs [--mode=draft|release] [--root=DIR] [--now=YYYY-MM-DD]
+// CLI: node scripts/validate-content.mjs [--mode=draft|release] [--root=DIR]
+//        [--public-root=DIR|--assets-root=DIR] [--now=YYYY-MM-DD]
 // Exit codes: 0 pass, 1 validation issues, 2 usage error.
+//
+// Static audio assets: in release mode each manifest `src` (e.g.
+// `/audio/date-en.mp3`) is resolved under the static asset root (default:
+// sibling `public/` next to the content root; override with --public-root or
+// --assets-root). Drop-in clips must be `.mp3` or `.opus` (case-insensitive),
+// non-empty, have a valid-enough MP3 (ID3 / MPEG frame sync) or Ogg Opus
+// (OggS + OpusHead) header, match `sizeBytes` exactly, and keep total actual
+// bytes <= LIMITS.audio.maxTotalBytes (3,000,000 bytes). Draft mode validates
+// manifest structure only and does not require files to exist yet.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -160,6 +170,172 @@ export function isValidIsoDate(value) {
     date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day
   );
+}
+
+export const AUDIO_SRC_PATTERN = /^\/audio\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:mp3|opus)$/i;
+const SCRIPT_HASH_PATTERN = /^[0-9a-f]{64}$/;
+const AUDIO_MAGIC_PREFIX_BYTES = 256;
+
+export function isValidAudioSrc(src) {
+  return (
+    typeof src === 'string' &&
+    AUDIO_SRC_PATTERN.test(src) &&
+    !src.includes('..') &&
+    !src.includes('\\')
+  );
+}
+
+// `scriptHash` is the lowercase SHA-256 hex digest of the approved script text
+// (64 hex characters). No script-text store exists in this repo, so the
+// validator enforces the well-formed digest format and H-03 records the hash.
+export function isValidScriptHash(value) {
+  return typeof value === 'string' && SCRIPT_HASH_PATTERN.test(value);
+}
+
+export function defaultPublicRoot(contentRoot) {
+  return path.resolve(contentRoot, '..', 'public');
+}
+
+function readFilePrefix(filePath, maxBytes) {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(maxBytes);
+    const bytesRead = fs.readSync(fd, buffer, 0, maxBytes, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function hasMp3Header(prefix) {
+  if (prefix.length >= 3 && prefix.subarray(0, 3).toString('ascii') === 'ID3') {
+    return prefix.length >= 10;
+  }
+  // MPEG audio frame sync: 0xFF followed by a byte with the top three bits set
+  // (the common 0xFF Ex / 0xFF Fx frame-header range).
+  return prefix.length >= 4 && prefix[0] === 0xff && (prefix[1] & 0xe0) === 0xe0;
+}
+
+function hasOpusHeader(prefix) {
+  if (prefix.length < 4 || prefix.subarray(0, 4).toString('ascii') !== 'OggS') {
+    return false;
+  }
+  const limit = Math.min(prefix.length, 128);
+  return prefix.subarray(0, limit).includes(Buffer.from('OpusHead', 'ascii'));
+}
+
+// Inspect one manifest entry's static clip under `publicRoot`.
+// Returns { ok, size, issues: [{ field: 'src' | 'sizeBytes', message }] }.
+// Shared by the release validator and the build-time audio compiler so both
+// reject missing, empty, wrong-type, wrongly-sized or invalid-header clips the
+// same way.
+export function inspectAudioAsset({ entry, publicRoot }) {
+  if (!isPlainObject(entry)) {
+    return {
+      ok: false,
+      size: null,
+      issues: [{ field: 'src', message: 'audio entry must be an object' }],
+    };
+  }
+  const src = entry.src;
+  if (!isValidAudioSrc(src)) {
+    return {
+      ok: false,
+      size: null,
+      issues: [
+        {
+          field: 'src',
+          message: `src must match /audio/<name>.mp3 or .opus, got "${String(src)}"`,
+        },
+      ],
+    };
+  }
+  const label = `${String(entry.fieldId)} (${String(entry.lang)})`;
+  const resolvedRoot = path.resolve(publicRoot);
+  const relative = src.slice(1);
+  const extension = path.extname(relative).toLowerCase();
+  if (extension !== '.mp3' && extension !== '.opus') {
+    return {
+      ok: false,
+      size: null,
+      issues: [
+        {
+          field: 'src',
+          message: `unsupported audio extension for ${label} ${src}: expected .mp3 or .opus`,
+        },
+      ],
+    };
+  }
+  const assetPath = path.resolve(resolvedRoot, ...relative.split('/'));
+  if (assetPath !== resolvedRoot && !assetPath.startsWith(`${resolvedRoot}${path.sep}`)) {
+    return {
+      ok: false,
+      size: null,
+      issues: [{ field: 'src', message: `audio src for ${label} escapes the public root: ${src}` }],
+    };
+  }
+  if (!fs.existsSync(assetPath)) {
+    return {
+      ok: false,
+      size: null,
+      issues: [
+        {
+          field: 'src',
+          message: `missing audio file for ${label}: expected ${relative} under public root ${resolvedRoot} (src ${src})`,
+        },
+      ],
+    };
+  }
+  const stat = fs.statSync(assetPath);
+  if (!stat.isFile()) {
+    return {
+      ok: false,
+      size: null,
+      issues: [{ field: 'src', message: `audio asset for ${label} is not a regular file: ${src}` }],
+    };
+  }
+  const issues = [];
+  const actualSize = stat.size;
+  if (actualSize === 0) {
+    issues.push({
+      field: 'src',
+      message: `audio file for ${label} is empty (0 bytes): ${src}`,
+    });
+  } else {
+    const prefix = readFilePrefix(assetPath, AUDIO_MAGIC_PREFIX_BYTES);
+    const preview =
+      prefix.length === 0
+        ? 'no bytes'
+        : `0x${prefix.subarray(0, Math.min(prefix.length, 8)).toString('hex')}`;
+    if (extension === '.mp3') {
+      if (!hasMp3Header(prefix)) {
+        const detail =
+          prefix.length < 4
+            ? `truncated or invalid MP3 header (${actualSize} bytes, got ${preview})`
+            : `not a valid MP3 header (expected ID3 tag or MPEG frame sync 0xFF Ex/Fx; got ${preview})`;
+        issues.push({
+          field: 'src',
+          message: `audio file for ${label} ${src}: ${detail}`,
+        });
+      }
+    } else if (!hasOpusHeader(prefix)) {
+      issues.push({
+        field: 'src',
+        message: `audio file for ${label} ${src}: not a valid Opus file (expected OggS container with OpusHead; got ${preview})`,
+      });
+    }
+  }
+  if (
+    Number.isInteger(entry.sizeBytes) &&
+    entry.sizeBytes > 0 &&
+    entry.sizeBytes !== actualSize
+  ) {
+    issues.push({
+      field: 'sizeBytes',
+      message: `audio size mismatch for ${label} ${src}: manifest sizeBytes ${entry.sizeBytes}, actual file ${actualSize} bytes`,
+    });
+  }
+  return { ok: issues.length === 0, size: actualSize, issues };
 }
 
 function isPlainObject(value) {
@@ -791,8 +967,10 @@ function validateAudio(data, ctx, expectedFields, fieldReviewers) {
 
   const seenPairs = new Set();
   const seenSrc = new Set();
+  const countedAssetKeys = new Set();
   const entries = [];
   let totalBytes = 0;
+  let actualTotalBytes = 0;
 
   data.forEach((entry, index) => {
     const p = `audio[${index}]`;
@@ -815,14 +993,18 @@ function validateAudio(data, ctx, expectedFields, fieldReviewers) {
       seenPairs.add(pair);
     }
 
+    const validSrc = typeof entry.src === 'string' && isValidAudioSrc(entry.src);
     if (!isNonEmptyString(entry.src)) {
       ctx.issue('audio', `${p}.src`, 'src must be a same-origin /audio/ path');
-    } else if (!/^\/audio\/[a-z0-9][a-z0-9._-]*\.(mp3|opus)$/.test(entry.src) || entry.src.includes('..')) {
+    } else if (!validSrc) {
       ctx.issue('audio', `${p}.src`, `src must match /audio/<name>.mp3 or .opus, got "${entry.src}"`);
-    } else if (seenSrc.has(entry.src)) {
-      ctx.issue('audio', `${p}.src`, `duplicate audio src "${entry.src}"`);
     } else {
-      seenSrc.add(entry.src);
+      const srcKey = entry.src.toLowerCase();
+      if (seenSrc.has(srcKey)) {
+        ctx.issue('audio', `${p}.src`, `duplicate audio src "${entry.src}"`);
+      } else {
+        seenSrc.add(srcKey);
+      }
     }
 
     const invalid = [];
@@ -836,7 +1018,16 @@ function validateAudio(data, ctx, expectedFields, fieldReviewers) {
         invalid.push(name);
       }
     };
-    checkOptionalString('scriptHash');
+    const scriptHash = entry.scriptHash;
+    if (scriptHash === null || scriptHash === undefined) {
+      if (ctx.mode === 'release') invalid.push('scriptHash');
+    } else if (!isValidScriptHash(scriptHash)) {
+      ctx.issue(
+        'audio',
+        `${p}.scriptHash`,
+        'scriptHash must be a 64-character lowercase SHA-256 hex digest (SHA-256 of the approved script text)',
+      );
+    }
     checkOptionalString('qaBy');
     checkOptionalString('licence');
 
@@ -869,6 +1060,21 @@ function validateAudio(data, ctx, expectedFields, fieldReviewers) {
       ctx.issue('audio', p, `missing or invalid audio metadata: ${[...new Set(invalid)].join(', ')}`);
     }
 
+    if (ctx.mode === 'release' && validSrc) {
+      const inspection = inspectAudioAsset({ entry, publicRoot: ctx.publicRoot });
+      for (const issue of inspection.issues) {
+        const issuePath = issue.field === 'sizeBytes' ? `${p}.sizeBytes` : `${p}.src`;
+        ctx.issue('audio', issuePath, issue.message);
+      }
+      if (inspection.size !== null) {
+        const srcKey = entry.src.toLowerCase();
+        if (!countedAssetKeys.has(srcKey)) {
+          countedAssetKeys.add(srcKey);
+          actualTotalBytes += inspection.size;
+        }
+      }
+    }
+
     if (ctx.mode === 'release' && entry.lang === 'hi' && isNonEmptyString(entry.qaBy) && validField) {
       const reviewer = fieldReviewers.get(entry.fieldId);
       if (reviewer && reviewer !== entry.qaBy.trim()) {
@@ -891,6 +1097,13 @@ function validateAudio(data, ctx, expectedFields, fieldReviewers) {
         'audio',
         'audio',
         `total audio size ${totalBytes} bytes exceeds 3 MB (${LIMITS.audio.maxTotalBytes} bytes)`,
+      );
+    }
+    if (actualTotalBytes > LIMITS.audio.maxTotalBytes) {
+      ctx.issue(
+        'audio',
+        'audio',
+        `total actual audio size ${actualTotalBytes} bytes exceeds 3 MB (${LIMITS.audio.maxTotalBytes} bytes)`,
       );
     }
   }
@@ -969,19 +1182,31 @@ function scanUserDataKeys(entries, ctx) {
   }
 }
 
-export function validateContent({ root, mode = 'release', now } = {}) {
+export function validateContent({ root, mode = 'release', now, publicRoot, assetsRoot } = {}) {
   if (mode !== 'draft' && mode !== 'release') {
     throw new Error(`mode must be "draft" or "release": ${mode}`);
   }
   const resolvedNow = resolveNow(now);
   if (!root) throw new Error('root is required');
   const resolvedRoot = path.resolve(root);
+  const publicRootOption = publicRoot ?? assetsRoot;
+  if (
+    publicRootOption !== undefined &&
+    publicRootOption !== null &&
+    (typeof publicRootOption !== 'string' || publicRootOption.trim() === '')
+  ) {
+    throw new Error('publicRoot/assetsRoot must be a non-empty directory path');
+  }
+  const resolvedPublicRoot = publicRootOption
+    ? path.resolve(publicRootOption)
+    : defaultPublicRoot(resolvedRoot);
 
   const issues = [];
   const ctx = {
     mode,
     now: resolvedNow,
     root: resolvedRoot,
+    publicRoot: resolvedPublicRoot,
     issue(category, issuePath, message) {
       issues.push({ category, path: issuePath, message });
     },
@@ -1048,6 +1273,7 @@ export function validateContent({ root, mode = 'release', now } = {}) {
     ok: issues.length === 0,
     mode,
     root: resolvedRoot,
+    publicRoot: resolvedPublicRoot,
     now: resolvedNow,
     issues,
     summary,
@@ -1082,7 +1308,14 @@ export function formatReport(result) {
 }
 
 function parseCliArgs(argv) {
-  const options = { mode: 'release', root: null, now: null, help: false };
+  const options = {
+    mode: 'release',
+    root: null,
+    now: null,
+    publicRoot: null,
+    assetsRoot: null,
+    help: false,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help' || arg === '-h') {
@@ -1091,7 +1324,7 @@ function parseCliArgs(argv) {
     }
     const eq = arg.indexOf('=');
     const name = eq >= 0 ? arg.slice(0, eq) : arg;
-    if (!['--mode', '--root', '--now'].includes(name)) {
+    if (!['--mode', '--root', '--now', '--public-root', '--assets-root'].includes(name)) {
       throw new Error(`unknown argument: ${arg}`);
     }
     let value;
@@ -1106,6 +1339,8 @@ function parseCliArgs(argv) {
     if (name === '--mode') options.mode = value;
     else if (name === '--root') options.root = value;
     else if (name === '--now') options.now = value;
+    else if (name === '--public-root') options.publicRoot = value;
+    else if (name === '--assets-root') options.assetsRoot = value;
   }
   if (options.mode !== 'draft' && options.mode !== 'release') {
     throw new Error(`--mode must be "draft" or "release" (got "${options.mode}")`);
@@ -1124,21 +1359,27 @@ function main() {
     options = parseCliArgs(process.argv.slice(2));
   } catch (error) {
     console.error(`validate-content: ${error.message}`);
-    console.error('Usage: node scripts/validate-content.mjs [--mode=draft|release] [--root=DIR] [--now=YYYY-MM-DD]');
+    console.error('Usage: node scripts/validate-content.mjs [--mode=draft|release] [--root=DIR] [--public-root=DIR|--assets-root=DIR] [--now=YYYY-MM-DD]');
     process.exitCode = 2;
     return;
   }
   if (options.help) {
-    console.log('Usage: node scripts/validate-content.mjs [--mode=draft|release] [--root=DIR] [--now=YYYY-MM-DD]');
-    console.log('  --mode   "draft" (structural, allows unverified drafts) or "release" (ship gate, default)');
-    console.log('  --root   content directory to validate (default: <repo>/content)');
-    console.log('  --now    ISO date used for recheckBy/freshness checks (default: today, UTC)');
+    console.log('Usage: node scripts/validate-content.mjs [--mode=draft|release] [--root=DIR] [--public-root=DIR|--assets-root=DIR] [--now=YYYY-MM-DD]');
+    console.log('  --mode         "draft" (structural, allows unverified drafts) or "release" (ship gate, default)');
+    console.log('  --root         content directory to validate (default: <repo>/content)');
+    console.log('  --public-root  static asset root for release audio checks (default: sibling public/ next to --root)');
+    console.log('  --assets-root  alias for --public-root');
+    console.log('  --now          ISO date used for recheckBy/freshness checks (default: today, UTC)');
     return;
   }
   const root = options.root ? path.resolve(process.cwd(), options.root) : path.join(projectRoot, 'content');
+  const publicRootOption = options.publicRoot ?? options.assetsRoot;
+  const publicRoot = publicRootOption
+    ? path.resolve(process.cwd(), publicRootOption)
+    : undefined;
   let result;
   try {
-    result = validateContent({ root, mode: options.mode, now: options.now ?? undefined });
+    result = validateContent({ root, mode: options.mode, now: options.now ?? undefined, publicRoot });
   } catch (error) {
     console.error(`validate-content: ${error.message}`);
     process.exitCode = 2;
