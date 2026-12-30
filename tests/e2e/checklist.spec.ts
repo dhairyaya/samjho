@@ -68,6 +68,16 @@ async function installState(page: Page, state: Json) {
   }, state);
 }
 
+async function installTicks(page: Page, rawTicks: string) {
+  await page.addInitScript((value) => {
+    try {
+      window.localStorage.setItem('samjho:checklist-ticks', value);
+    } catch {
+      // Storage can be blocked; the blocked-storage tests cover that case.
+    }
+  }, rawTicks);
+}
+
 async function openChecklist(page: Page, state?: Json) {
   if (state) await installState(page, state);
   const response = await page.goto('/checklist');
@@ -124,11 +134,14 @@ test('normal checklist renders fixed sections, heading outline and text-only chr
     en.checklistSourcesHeading,
   ]);
 
-  await expect(page.locator('main button')).toHaveCount(0);
+  await expect(page.locator('main button')).toHaveCount(1);
+  const reset = page.getByTestId('reset-ticks');
+  await expect(reset).toHaveText(en.checklistResetTicks);
+  await expect(reset).toHaveAttribute('type', 'button');
   await expect(page.locator('main [data-testid="language-toggle"]')).toHaveCount(0);
   const bodyText = await page.locator('main').innerText();
   expect(bodyText).not.toMatch(BANNED_TEXT);
-  expect(bodyText).not.toMatch(/listen|reset ticks|packed %|share|export/i);
+  expect(bodyText).not.toMatch(/listen|packed %|share|export/i);
   expect(bodyText).not.toMatch(/\b\d+\s+(?:steps|items|documents|fees|flags|links)\b/i);
 });
 
@@ -167,7 +180,7 @@ test('reality check and steps render verified content, phases and numerals', asy
   }
 });
 
-test('Bag Check fieldsets, doc tags, full-label rows and in-memory ticks work', async ({ page }) => {
+test('Bag Check fieldsets, doc tags, full-label rows and tick saving work', async ({ page }) => {
   await openNormal(page);
 
   const bag = page.getByTestId('bag-section');
@@ -256,21 +269,24 @@ test('Bag Check fieldsets, doc tags, full-label rows and in-memory ticks work', 
     .evaluate((el) => getComputedStyle(el).opacity);
   expect(tickOpacity).toBe('1');
   await expect(firstRow.locator('.bag-row__text')).not.toHaveCSS('text-decoration-line', 'line-through');
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBe(JSON.stringify(['bag.fixture-1']));
 
   await firstRow.click();
   await expect(firstBox).not.toBeChecked();
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBeNull();
 
-  // Keyboard toggling works on the native checkbox.
+  // Keyboard toggling works on the native checkbox and saves on change.
   await firstBox.focus();
   await page.keyboard.press('Space');
   await expect(firstBox).toBeChecked();
   await expect(optionalBox).not.toBeChecked();
-
-  // T-011 keeps ticks in memory only; no tick persistence key exists yet.
-  const storedTicks = await page.evaluate(() =>
-    window.localStorage.getItem('samjho:checklist-ticks'),
-  );
-  expect(storedTicks).toBeNull();
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBe(JSON.stringify(['bag.fixture-1']));
 });
 
 test('Official fees table uses headers, kind markers, verified dates and outbound source links', async ({
@@ -629,12 +645,16 @@ test('at 320px the checklist reflows without horizontal scroll and fee rows stac
   const targets = await page.evaluate(() => {
     const height = (selector: string) =>
       document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+    const width = (selector: string) =>
+      document.querySelector(selector)?.getBoundingClientRect().width ?? 0;
     return {
       mustRow: height('[data-testid="tick-row-bag.fixture-1"]'),
       photoRow: height('[data-testid="tick-row-bag.fixture-8"]'),
       summary: height('[data-testid="sources-disclosure"] summary'),
       complaintLink: height('[data-testid="complaint-link"]'),
       sourceLink: height('[data-testid="fee-source-fee.fixture-1"]'),
+      reset: height('[data-testid="reset-ticks"]'),
+      resetWidth: width('[data-testid="reset-ticks"]'),
     };
   });
   expect(targets.mustRow).toBeGreaterThanOrEqual(56);
@@ -642,6 +662,8 @@ test('at 320px the checklist reflows without horizontal scroll and fee rows stac
   expect(targets.summary).toBeGreaterThanOrEqual(44);
   expect(targets.complaintLink).toBeGreaterThanOrEqual(44);
   expect(targets.sourceLink).toBeGreaterThanOrEqual(44);
+  expect(targets.reset).toBeGreaterThanOrEqual(44);
+  expect(targets.resetWidth).toBeGreaterThanOrEqual(44);
 
   for (const width of [360, 480, 640, 768, 1024]) {
     await page.setViewportSize({ width, height: 640 });
@@ -670,8 +692,21 @@ test('reviewed Hindi fixture switches checklist headings, labels and content', a
   );
   await page.goto('/checklist');
   await expect(page.getByTestId('checklist-page')).toHaveCount(1);
+  await page.getByTestId('tick-row-bag.fixture-1').click();
+  await expect(page.getByTestId('tick-bag.fixture-1')).toBeChecked();
   await page.getByRole('button', { name: hiBundle.dictionary.languageHindi }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  await expect(page.getByTestId('tick-bag.fixture-1')).toBeChecked();
+  await expect(page.getByTestId('reset-ticks')).toHaveText(
+    hiBundle.dictionary.checklistResetTicks,
+  );
+  await expect(page.getByTestId('ticks-note')).toHaveText(
+    hiBundle.dictionary.checklistTicksNote,
+  );
+  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([
+    'samjho:checklist-ticks',
+    'samjho:lang',
+  ]);
 
   await expect(page.locator('h1')).toHaveText(hiBundle.dictionary.checklistHeading);
   await expect(page.getByTestId('reality-check').locator('h2')).toHaveText(
@@ -692,4 +727,336 @@ test('reviewed Hindi fixture switches checklist headings, labels and content', a
   await expect(page.getByTestId('sources-footer').locator('summary')).toHaveText(
     hiBundle.dictionary.checklistViewSources,
   );
+
+  const reset = page.getByTestId('reset-ticks');
+  await reset.focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('tick-bag.fixture-1')).not.toBeChecked();
+  await expect(page.getByTestId('ticks-status')).toHaveText(
+    hiBundle.dictionary.checklistTicksCleared,
+  );
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBeNull();
+});
+
+test('S-09 ticks save in item order via one key, restore after reload without animation and Reset clears them', async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await openNormal(page);
+
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  const bag = page.getByTestId('bag-section');
+  for (const id of ['bag.fixture-6', 'bag.fixture-3', 'bag.fixture-1']) {
+    await bag.getByTestId(`tick-row-${id}`).click();
+    await expect(bag.getByTestId(`tick-${id}`)).toBeChecked();
+  }
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBe(JSON.stringify(['bag.fixture-1', 'bag.fixture-3', 'bag.fixture-6']));
+  const storageState = await page.evaluate(() => ({
+    keys: Object.keys(localStorage).sort(),
+    sessionKeys: Object.keys(sessionStorage),
+    cookies: document.cookie,
+  }));
+  expect(storageState).toEqual({
+    keys: ['samjho:checklist-ticks'],
+    sessionKeys: [],
+    cookies: '',
+  });
+  expect(requests).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByTestId('checklist-page')).toHaveCount(1);
+  for (const id of ['bag.fixture-1', 'bag.fixture-3', 'bag.fixture-6']) {
+    await expect(page.getByTestId(`tick-${id}`)).toBeChecked();
+    await expect(page.getByTestId(`tick-row-${id}`)).toHaveAttribute(
+      'data-checked',
+      'true',
+    );
+  }
+  for (const id of ['bag.fixture-2', 'bag.fixture-4', 'bag.fixture-5', 'bag.fixture-7', 'bag.fixture-8']) {
+    await expect(page.getByTestId(`tick-${id}`)).not.toBeChecked();
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+    )
+    .toBe(JSON.stringify(['bag.fixture-1', 'bag.fixture-3', 'bag.fixture-6']));
+
+  const motion = await page.evaluate(() => {
+    const row = document.querySelector('[data-testid="tick-row-bag.fixture-1"]')!;
+    const box = row.querySelector('input')!;
+    const tick = row.querySelector('.bag-row__tick')!;
+    const reset = document.querySelector('[data-testid="reset-ticks"]')!;
+    const style = (element: Element) => {
+      const computed = getComputedStyle(element);
+      return {
+        transitionDuration: computed.transitionDuration,
+        animationDuration: computed.animationDuration,
+      };
+    };
+    return {
+      row: style(row),
+      box: style(box),
+      tick: style(tick),
+      reset: style(reset),
+      animations: document.getAnimations().length,
+    };
+  });
+  for (const part of [motion.row, motion.box, motion.tick, motion.reset]) {
+    expect(part.transitionDuration).toBe('0s');
+    expect(part.animationDuration).toBe('0s');
+  }
+  expect(motion.animations).toBe(0);
+
+  requests.length = 0;
+  const reset = page.getByTestId('reset-ticks');
+  const resetStyle = await reset.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      color: style.color,
+      borderTopColor: style.borderTopColor,
+      backgroundColor: style.backgroundColor,
+      borderTopWidth: style.borderTopWidth,
+      height: rect.height,
+      width: rect.width,
+    };
+  });
+  expect(resetStyle.height).toBeGreaterThanOrEqual(44);
+  expect(resetStyle.width).toBeGreaterThanOrEqual(44);
+  expect(resetStyle.borderTopWidth).toBe('1px');
+  expect(resetStyle.borderTopColor).not.toBe('rgb(180, 35, 24)');
+  expect(resetStyle.backgroundColor).not.toBe('rgb(180, 35, 24)');
+  await expect(reset).not.toHaveAttribute('aria-disabled', 'true');
+  await reset.focus();
+  await expect(reset).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  const status = page.getByTestId('ticks-status');
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toHaveAttribute('aria-live', 'polite');
+  await expect(status).toHaveText(en.checklistTicksCleared);
+  for (const box of await bag.locator('input[type="checkbox"]').all()) {
+    await expect(box).not.toBeChecked();
+  }
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBeNull();
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  expect(await page.getByRole('dialog').count()).toBe(0);
+  expect(requests).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByTestId('checklist-page')).toHaveCount(1);
+  for (const box of await bag.locator('input[type="checkbox"]').all()) {
+    await expect(box).not.toBeChecked();
+  }
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBeNull();
+  await expect(page.getByTestId('reset-ticks')).toHaveAttribute('aria-disabled', 'true');
+  expect(pageErrors).toEqual([]);
+});
+
+test('Reset ticks is focusable and a no-op when nothing is ticked', async ({ page }) => {
+  await openNormal(page);
+  const reset = page.getByTestId('reset-ticks');
+  await expect(reset).toHaveText(en.checklistResetTicks);
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await expect(reset).not.toHaveAttribute('disabled', '');
+  await expect(page.getByTestId('ticks-note')).toHaveText(en.checklistTicksNote);
+
+  const box = await reset.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+
+  await reset.focus();
+  await expect(reset).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('ticks-status')).toHaveText('');
+  expect(
+    await page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+  ).toBeNull();
+  const anyChecked = await page
+    .locator('[data-testid="bag-section"] input[type="checkbox"]')
+    .evaluateAll((nodes) => nodes.some((node) => (node as HTMLInputElement).checked));
+  expect(anyChecked).toBe(false);
+});
+
+test('malformed, non-array, non-string and unknown tick values are ignored and repaired without error', async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await openNormal(page);
+
+  const bag = page.getByTestId('bag-section');
+  const cases: { raw: string; expected: string | null; checked: string[] }[] = [
+    { raw: '{bad json', expected: null, checked: [] },
+    { raw: '{"ticks":["bag.fixture-1"]}', expected: null, checked: [] },
+    { raw: '"bag.fixture-1"', expected: null, checked: [] },
+    { raw: '42', expected: null, checked: [] },
+    { raw: '[]', expected: null, checked: [] },
+    {
+      raw: JSON.stringify(['bag.unknown', 42, null, 'bag.fixture-expired']),
+      expected: null,
+      checked: [],
+    },
+    {
+      raw: JSON.stringify(['bag.fixture-1', 'bag.fixture-1']),
+      expected: JSON.stringify(['bag.fixture-1']),
+      checked: ['bag.fixture-1'],
+    },
+    {
+      raw: JSON.stringify([
+        'bag.fixture-6',
+        'bag.unknown',
+        'bag.fixture-1',
+        'bag.fixture-6',
+        9,
+      ]),
+      expected: JSON.stringify(['bag.fixture-1', 'bag.fixture-6']),
+      checked: ['bag.fixture-1', 'bag.fixture-6'],
+    },
+  ];
+
+  for (const scenario of cases) {
+    await page.evaluate((raw) => {
+      window.localStorage.setItem('samjho:checklist-ticks', raw);
+    }, scenario.raw);
+    await page.reload();
+    await expect(page.getByTestId('checklist-page')).toHaveCount(1);
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+      )
+      .toBe(scenario.expected);
+    for (let order = 1; order <= 8; order += 1) {
+      const id = `bag.fixture-${order}`;
+      if (scenario.checked.includes(id)) {
+        await expect(bag.getByTestId(`tick-${id}`)).toBeChecked();
+      } else {
+        await expect(bag.getByTestId(`tick-${id}`)).not.toBeChecked();
+      }
+    }
+    if (scenario.checked.length > 0) {
+      await expect(page.getByTestId('reset-ticks')).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    } else {
+      await expect(page.getByTestId('reset-ticks')).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    }
+    await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
+  }
+  expect(pageErrors).toEqual([]);
+});
+
+test('stored tick ids for expired or unseen bag items are pruned on load', async ({ page }) => {
+  const selection = selectionAt(AFTER_BOUNDARY, (checklist) => {
+    const extra = structuredClone(checklist.bagItems[0]);
+    extra.id = 'bag.fixture-extra';
+    extra.recheckBy = BOUNDARY;
+    checklist.bagItems.push(extra);
+  });
+  expect(selection.available).toBe(true);
+  expect(
+    selection.content?.bagItems.some((item: Json) => item.id === 'bag.fixture-extra'),
+  ).toBe(false);
+
+  await installTicks(
+    page,
+    JSON.stringify([
+      'bag.fixture-extra',
+      'bag.fixture-2',
+      'bag.fixture-4',
+      'bag.unknown',
+    ]),
+  );
+  await openChecklist(page, { selection });
+  await expect(page.getByTestId('checklist-page')).toHaveCount(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.localStorage.getItem('samjho:checklist-ticks')),
+    )
+    .toBe(JSON.stringify(['bag.fixture-2', 'bag.fixture-4']));
+  await expect(page.getByTestId('tick-bag.fixture-2')).toBeChecked();
+  await expect(page.getByTestId('tick-bag.fixture-4')).toBeChecked();
+  await expect(page.getByTestId('tick-row-bag.fixture-extra')).toHaveCount(0);
+  const checkedCount = await page
+    .locator('[data-testid="bag-section"] input[type="checkbox"]:checked')
+    .count();
+  expect(checkedCount).toBe(2);
+  await expect(page.getByTestId('reset-ticks')).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});
+
+test('blocked localStorage keeps ticks in memory and Reset clears them without error UI', async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    });
+  });
+  await openNormal(page);
+
+  const row1 = page.getByTestId('tick-row-bag.fixture-1');
+  const row2 = page.getByTestId('tick-row-bag.fixture-4');
+  await row1.click();
+  await row2.click();
+  await expect(row1.locator('input')).toBeChecked();
+  await expect(row2.locator('input')).toBeChecked();
+
+  let reset = page.getByTestId('reset-ticks');
+  await expect(reset).not.toHaveAttribute('aria-disabled', 'true');
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await expect(row1.locator('input')).not.toBeChecked();
+  await expect(row2.locator('input')).not.toBeChecked();
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('ticks-status')).toHaveText(en.checklistTicksCleared);
+
+  await row2.click();
+  await expect(row2.locator('input')).toBeChecked();
+  reset = page.getByTestId('reset-ticks');
+  await reset.focus();
+  await page.keyboard.press('Space');
+  await expect(row2.locator('input')).not.toBeChecked();
+  await expect(reset).toBeFocused();
+  await expect(page.getByTestId('ticks-status')).toHaveText(en.checklistTicksCleared);
+
+  await row2.click();
+  await expect(row2.locator('input')).toBeChecked();
+  await page.reload();
+  await expect(page.getByTestId('checklist-page')).toHaveCount(1);
+  await expect(page.getByTestId('tick-bag.fixture-4')).not.toBeChecked();
+  await expect(page.getByTestId('reset-ticks')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
+  const alertTexts = await page.locator('[role="alert"]').allTextContents();
+  expect(alertTexts.filter((text) => text.trim().length > 0)).toEqual([]);
+  expect(await page.locator('main [role="alert"]').count()).toBe(0);
+  expect(pageErrors).toEqual([]);
 });

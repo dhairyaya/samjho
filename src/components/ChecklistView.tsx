@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import type { DictionaryKey } from '@/i18n/en';
 import { useI18n } from '@/i18n/I18nProvider';
 import {
@@ -22,6 +22,12 @@ import type {
   VerifiedStep,
   VerifiedTextRecord,
 } from '@/lib/contentGuard';
+import {
+  clearStoredChecklistTicks,
+  orderTickedIds,
+  readStoredChecklistTicks,
+  writeStoredChecklistTicks,
+} from '@/lib/checklistTicks';
 import { outboundDomain } from '@/lib/outboundUrl';
 import { DocTagPill } from './DocTagPill';
 import { OutboundLink } from './OutboundLink';
@@ -184,14 +190,19 @@ function BagCheckSection({
   items,
   locale,
   tickedIds,
+  ticksCleared,
   onToggle,
+  onReset,
 }: {
   items: VerifiedBagItem[];
   locale: Locale;
   tickedIds: ReadonlySet<string>;
+  ticksCleared: boolean;
   onToggle: (id: string, checked: boolean) => void;
+  onReset: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const { t } = useI18n();
+  const hasTicks = tickedIds.size > 0;
 
   const groups = BAG_GROUPS.map((definition) => {
     const rows: { item: VerifiedBagItem; text: string }[] = [];
@@ -215,6 +226,28 @@ function BagCheckSection({
         {t('checklistBagHeading')}
       </h2>
       <p className="checklist-intro">{t('checklistBagIntro')}</p>
+      <div className="bag-toolbar">
+        <button
+          type="button"
+          className="bag-reset"
+          data-testid="reset-ticks"
+          aria-disabled={hasTicks ? undefined : 'true'}
+          onClick={onReset}
+        >
+          {t('checklistResetTicks')}
+        </button>
+        <p className="bag-toolbar__note" data-testid="ticks-note">
+          {t('checklistTicksNote')}
+        </p>
+      </div>
+      <p
+        className="visually-hidden"
+        role="status"
+        aria-live="polite"
+        data-testid="ticks-status"
+      >
+        {ticksCleared ? t('checklistTicksCleared') : ''}
+      </p>
       {groups.map((group) => (
         <fieldset
           key={group.group}
@@ -511,14 +544,34 @@ function SourcesFooter({
 export function ChecklistContent({ content }: { content: SelectedChecklistContent }) {
   const { locale, t } = useI18n();
   const [tickedIds, setTickedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [ticksCleared, setTicksCleared] = useState(false);
+  const bagItemIds = content.bagItems.map((item) => item.id);
+  const initialBagItemIds = useRef(bagItemIds);
+
+  // Stored ticks are read after hydration but before paint. The server HTML
+  // cannot know client storage, so boxes start unchecked there; this layout
+  // effect applies saved ticks without animation and repairs stale storage.
+  useLayoutEffect(() => {
+    const stored = readStoredChecklistTicks(initialBagItemIds.current);
+    if (stored.length > 0) setTickedIds(new Set(stored));
+  }, []);
 
   const handleToggle = (id: string, checked: boolean) => {
-    setTickedIds((current) => {
-      const next = new Set(current);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+    const next = new Set(tickedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    const ordered = orderTickedIds(bagItemIds, next);
+    setTickedIds(new Set(ordered));
+    writeStoredChecklistTicks(ordered);
+    setTicksCleared(false);
+  };
+
+  const handleReset = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus();
+    if (tickedIds.size === 0) return;
+    clearStoredChecklistTicks();
+    setTickedIds(new Set());
+    setTicksCleared(true);
   };
 
   return (
@@ -536,7 +589,9 @@ export function ChecklistContent({ content }: { content: SelectedChecklistConten
         items={content.bagItems}
         locale={locale}
         tickedIds={tickedIds}
+        ticksCleared={ticksCleared}
         onToggle={handleToggle}
+        onReset={handleReset}
       />
 
       <FeesSection fees={content.fees} sources={content.sources} locale={locale} />

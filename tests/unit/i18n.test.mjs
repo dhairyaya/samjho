@@ -159,7 +159,7 @@ test('language toggle is gated, keyboard accessible, labelled and hides when una
   assert.match(css, /:where\(a, button, summary, input, select, textarea, \[tabindex\]\):focus-visible\s*\{[^}]*outline:\s*3px solid var\(--fp-focus\)/);
 });
 
-test('samjho:lang is the only storage key and no other browser storage is used', () => {
+test('only samjho:lang and checklist ticks storage keys are used, with no other browser storage', () => {
   const srcFiles = walk(path.join(root, 'src')).filter((file) =>
     /\.(ts|tsx|js|jsx|mjs|css|json)$/.test(file),
   );
@@ -177,12 +177,16 @@ test('samjho:lang is the only storage key and no other browser storage is used',
     if (/localStorage/.test(contents)) {
       const relative = path.relative(root, file).replaceAll('\\', '/');
       assert.ok(
-        ['src/i18n/storage.ts', 'src/i18n/boot.ts'].includes(relative),
+        [
+          'src/i18n/storage.ts',
+          'src/i18n/boot.ts',
+          'src/lib/checklistTicks.ts',
+        ].includes(relative),
         `unexpected localStorage access in ${relative}`,
       );
     }
   }
-  assert.deepEqual([...keys], ['samjho:lang']);
+  assert.deepEqual([...keys].sort(), ['samjho:checklist-ticks', 'samjho:lang']);
 
   const provider = read('src/i18n/I18nProvider.tsx');
   assert.equal((provider.match(/writeStoredLocale\(/g) ?? []).length, 1);

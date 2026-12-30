@@ -15,6 +15,15 @@ import {
   sanitizeChecklistContent,
   sourceForRecord,
 } from '../../src/lib/checklistContent.ts';
+import {
+  CHECKLIST_TICKS_STORAGE_KEY,
+  clearStoredChecklistTicks,
+  orderTickedIds,
+  parseStoredChecklistTicks,
+  readStoredChecklistTicks,
+  sanitizeTickedIds,
+  writeStoredChecklistTicks,
+} from '../../src/lib/checklistTicks.ts';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(testDir, '..', '..');
@@ -47,6 +56,12 @@ test('checklist English copy matches the fixed headings, labels and outbound not
   assert.equal(enDictionary.checklistPhaseAt, 'At the bank');
   assert.equal(enDictionary.checklistPhaseAfter, 'After you leave');
   assert.equal(enDictionary.checklistBagHeading, 'Bag Check (KYC)');
+  assert.equal(enDictionary.checklistResetTicks, 'Reset ticks');
+  assert.equal(
+    enDictionary.checklistTicksNote,
+    'Ticks stay on this device. Reset them before handing the phone to someone else.',
+  );
+  assert.equal(enDictionary.checklistTicksCleared, 'Ticks cleared');
   assert.equal(enDictionary.checklistBagGroupMustCarry, 'Must carry');
   assert.equal(enDictionary.checklistBagGroupCarryIfYouHave, 'Carry if you have it');
   assert.equal(enDictionary.checklistBagGroupPhotos, 'Photos');
@@ -209,6 +224,121 @@ test('sanitizeChecklistContent drops invalid, expired and unbacked records at th
   }
 });
 
+test('checklist tick parsing keeps only valid ids in item order and repairs bad values', () => {
+  const validIds = ['bag.a', 'bag.b', 'bag.c', 'bag.d'];
+
+  assert.deepEqual(parseStoredChecklistTicks('["bag.a","bag.c"]', validIds), {
+    ids: ['bag.a', 'bag.c'],
+    action: 'keep',
+  });
+  assert.deepEqual(parseStoredChecklistTicks('["bag.c","bag.a","bag.c"]', validIds), {
+    ids: ['bag.a', 'bag.c'],
+    action: 'rewrite',
+  });
+  assert.deepEqual(
+    parseStoredChecklistTicks('["bag.d","bag.expired",42,null,"bag.a","bag.a"]', validIds),
+    { ids: ['bag.a', 'bag.d'], action: 'rewrite' },
+  );
+  assert.deepEqual(parseStoredChecklistTicks('["bag.expired"]', validIds), {
+    ids: [],
+    action: 'remove',
+  });
+  assert.deepEqual(parseStoredChecklistTicks('[]', validIds), {
+    ids: [],
+    action: 'remove',
+  });
+  for (const raw of ['not json', '{"bag.a":true}', '"bag.a"', '42', 'null', 'true']) {
+    assert.deepEqual(parseStoredChecklistTicks(raw, validIds), {
+      ids: [],
+      action: 'remove',
+    });
+  }
+
+  assert.deepEqual(sanitizeTickedIds(['bag.b', 42, 'bag.a', 'bag.b'], validIds), [
+    'bag.a',
+    'bag.b',
+  ]);
+  assert.deepEqual(
+    orderTickedIds(validIds, new Set(['bag.d', 'bag.b', 'bag.unknown'])),
+    ['bag.b', 'bag.d'],
+  );
+});
+
+test('checklist tick storage adapter reads, rewrites, removes and tolerates blocked storage', () => {
+  const ids = ['bag.a', 'bag.b', 'bag.c'];
+  const originalWindow = globalThis.window;
+  const memory = new Map();
+  const touchedKeys = new Set();
+  const storage = {
+    getItem(key) {
+      touchedKeys.add(key);
+      return memory.has(key) ? memory.get(key) : null;
+    },
+    setItem(key, value) {
+      touchedKeys.add(key);
+      memory.set(key, String(value));
+    },
+    removeItem(key) {
+      touchedKeys.add(key);
+      memory.delete(key);
+    },
+  };
+
+  globalThis.window = { localStorage: storage };
+  try {
+    assert.equal(CHECKLIST_TICKS_STORAGE_KEY, 'samjho:checklist-ticks');
+    assert.deepEqual(readStoredChecklistTicks(ids), []);
+
+    memory.set(
+      CHECKLIST_TICKS_STORAGE_KEY,
+      JSON.stringify(['bag.c', 'bag.expired', 'bag.a', 'bag.a', 7]),
+    );
+    assert.deepEqual(readStoredChecklistTicks(ids), ['bag.a', 'bag.c']);
+    assert.equal(
+      memory.get(CHECKLIST_TICKS_STORAGE_KEY),
+      JSON.stringify(['bag.a', 'bag.c']),
+    );
+
+    writeStoredChecklistTicks(['bag.a', 'bag.b']);
+    assert.equal(
+      memory.get(CHECKLIST_TICKS_STORAGE_KEY),
+      JSON.stringify(['bag.a', 'bag.b']),
+    );
+    writeStoredChecklistTicks([]);
+    assert.equal(memory.has(CHECKLIST_TICKS_STORAGE_KEY), false);
+
+    memory.set(CHECKLIST_TICKS_STORAGE_KEY, '{bad json');
+    assert.deepEqual(readStoredChecklistTicks(ids), []);
+    assert.equal(memory.has(CHECKLIST_TICKS_STORAGE_KEY), false);
+
+    memory.set(CHECKLIST_TICKS_STORAGE_KEY, '{"ids":["bag.a"]}');
+    assert.deepEqual(readStoredChecklistTicks(ids), []);
+    assert.equal(memory.has(CHECKLIST_TICKS_STORAGE_KEY), false);
+
+    memory.set(CHECKLIST_TICKS_STORAGE_KEY, JSON.stringify(['bag.a']));
+    clearStoredChecklistTicks();
+    assert.equal(memory.has(CHECKLIST_TICKS_STORAGE_KEY), false);
+    assert.deepEqual([...touchedKeys], [CHECKLIST_TICKS_STORAGE_KEY]);
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+
+  globalThis.window = {
+    get localStorage() {
+      throw new Error('blocked');
+    },
+  };
+  try {
+    assert.deepEqual(readStoredChecklistTicks(ids), []);
+    assert.doesNotThrow(() => writeStoredChecklistTicks(['bag.a']));
+    assert.doesNotThrow(() => clearStoredChecklistTicks());
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});
+
 test('formatDisplayDate renders UTC dates in the active locale', () => {
   assert.equal(formatDisplayDate('2027-01-03', 'en-IN'), '3 Jan 2027');
   assert.equal(formatDisplayDate('2026-12-27', 'en-IN'), '27 Dec 2026');
@@ -217,10 +347,11 @@ test('formatDisplayDate renders UTC dates in the active locale', () => {
   assert.equal(formatDisplayDate(null, 'en-IN'), null);
 });
 
-test('checklist components and CSS encode the fixed semantics and in-memory ticks only', () => {
+test('checklist components and CSS encode the fixed semantics, tick persistence and reset', () => {
   const view = read('src/components/ChecklistView.tsx');
   const outbound = read('src/components/OutboundLink.tsx');
   const bridge = read('src/lib/checklistTestBridge.ts');
+  const ticks = read('src/lib/checklistTicks.ts');
   const css = read('src/app/globals.css');
 
   // Fixed section order and headings.
@@ -251,11 +382,34 @@ test('checklist components and CSS encode the fixed semantics and in-memory tick
   assert.match(view, /data-testid="complaint-block"/);
   assert.match(view, /data-testid="sources-footer"/);
 
-  // Tick state is in-memory only for T-011; persistence belongs to T-012.
+  // Tick persistence lives in one storage module; the view stays storage-free.
   assert.doesNotMatch(view, /localStorage|sessionStorage/);
   assert.doesNotMatch(outbound, /localStorage|sessionStorage/);
-  assert.doesNotMatch(view, /Reset ticks|reset-ticks/);
-  assert.doesNotMatch(view, /<button/);
+  assert.match(view, /readStoredChecklistTicks\(/);
+  assert.match(view, /writeStoredChecklistTicks\(/);
+  assert.match(view, /clearStoredChecklistTicks\(/);
+  assert.match(view, /orderTickedIds\(/);
+  assert.match(view, /useLayoutEffect\(/);
+  assert.match(view, /<button/);
+  assert.match(view, /type="button"/);
+  assert.match(view, /t\('checklistResetTicks'\)/);
+  assert.match(view, /t\('checklistTicksNote'\)/);
+  assert.match(view, /t\('checklistTicksCleared'\)/);
+  assert.match(view, /aria-disabled=\{hasTicks \? undefined : 'true'\}/);
+  assert.match(view, /role="status"/);
+  assert.match(view, /aria-live="polite"/);
+  assert.match(view, /data-testid="reset-ticks"/);
+  assert.match(view, /data-testid="ticks-note"/);
+  assert.match(view, /data-testid="ticks-status"/);
+  assert.match(view, /event\.currentTarget\.focus\(\)/);
+
+  assert.match(ticks, /CHECKLIST_TICKS_STORAGE_KEY = 'samjho:checklist-ticks'/);
+  assert.match(ticks, /window\.localStorage\.getItem\(CHECKLIST_TICKS_STORAGE_KEY\)/);
+  assert.match(ticks, /window\.localStorage\.setItem\(CHECKLIST_TICKS_STORAGE_KEY/);
+  assert.match(ticks, /window\.localStorage\.removeItem\(CHECKLIST_TICKS_STORAGE_KEY\)/);
+  assert.match(ticks, /catch/);
+  assert.doesNotMatch(ticks, /sessionStorage|indexedDB|document\.cookie/);
+  assert.doesNotMatch(ticks, /samjho:(?!checklist-ticks)/);
 
   // Outbound links: new tab, safe rel, visible domain/note, offline interception.
   assert.match(outbound, /target="_blank"/);
@@ -276,6 +430,11 @@ test('checklist components and CSS encode the fixed semantics and in-memory tick
   // CSS reflects the approved patterns without forbidden effects.
   assert.match(css, /\.bag-row\s*\{[\s\S]*?min-height:\s*var\(--fp-checkbox-row-min\)/);
   assert.match(css, /\.bag-row--must\s*\{[\s\S]*?border:\s*2px solid var\(--fp-text\)/);
+  assert.match(css, /\.bag-toolbar\s*\{/);
+  assert.match(css, /\.bag-reset\s*\{[\s\S]*?min-height:\s*var\(--fp-touch-min\)/);
+  assert.match(css, /\.bag-reset\[aria-disabled="true"\]\s*\{/);
+  assert.doesNotMatch(css, /\.bag-reset[^}]*--fp-danger/);
+  assert.match(css, /\.bag-toolbar__note\s*\{/);
   assert.match(css, /\.fees-table__amount\s*\{[\s\S]*?font-size:\s*var\(--fp-fs-number\)/);
   assert.match(css, /\.redflags-list\s*\{[\s\S]*?border-left:\s*3px solid var\(--fp-danger\)/);
   assert.match(css, /@media\s*\(max-width:\s*479px\)/);
