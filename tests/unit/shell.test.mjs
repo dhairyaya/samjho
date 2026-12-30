@@ -71,7 +71,8 @@ test('five routes and the 404 page exist with distinct titles from brand config'
 
   const notFound = read('src/app/not-found.tsx');
   assert.match(notFound, /formatMessage\(enDictionary\.homeTitle\)/);
-  assert.match(notFound, /<HomeContent\s+showHomeLink\s*\/>/);
+  assert.match(notFound, /<HomeContent\s+showHomeLink\b/);
+  assert.match(notFound, /initialEntries=\{initialEntries\}/);
   const homeContent = read('src/components/HomeContent.tsx');
   assert.match(homeContent, /data-testid="not-found-home-link"/);
   assert.match(homeContent, /href="\/"/);

@@ -14,7 +14,7 @@ Last updated: 30 Dec 2026
 | 2a. Design → `docs/DESIGN.md`, `docs/design-tokens/` | Design | **APPROVED** — Direction B · Margin; Samjho wordmark/guidance |
 | 2b. UI/UX → `docs/FLOWS.md` | UI/UX | **APPROVED (Gate 2)** 29 Dec 2026; O-1/O-2/O-3/O-7/O-8 defaults approved; localStorage keys `samjho:lang`, `samjho:checklist-ticks` |
 | 3. Plan → tasks below | Orchestrator | **APPROVED 30 Dec 2026** — plan accepted with build adjustments |
-| 4. Build | Backend, frontend | **FOUNDATION COMPLETE (T-001-T-008 done) — AWAITING OWNER INSPECTION**; next after approval: T-010 (T-009 deferred until after T-018); Features checkpoint after T-010-T-019 |
+| 4. Build | Backend, frontend | **IN PROGRESS — T-001–T-010 done; next: T-011** (T-009 deferred until after T-018); Features checkpoint after T-010–T-019 |
 | 5. Verify | Userbot, bugfixer | Pending (after owner inspects running app at Feature checkpoint) |
 | 6. Real users | Owner + 10 testers | Pending (13–14 Jan) |
 | 7. Launch | Owner | Quality-gated target 17 Jan 2027 |
@@ -54,6 +54,7 @@ Routes: `/`, `/checklist`, `/cheque`, `/schemes`, `/about` (5 total). Everything
 - T-009 deferred until after T-018 so core UI features land first.
 - Checkpoints: pause and report after Foundation (T-001–T-008), and after Features (T-010–T-019; T-009 runs after T-018) before T-020/T-023.
 - Git rule: commit with repo's configured local identity as-is (no changes/overrides); one atomic commit per completed task; update TASKS; push to `origin/main` after each completed task.
+- **Target dates removed as constraints (owner, 30 Dec 2026):** finish tasks as soon as the previous passes; quality gates and human gates H-01–H-06 remain; never self-mark content verified or Hindi reviewed; if a task is blocked by a human gate, continue with unblocked work.
 
 ---
 
@@ -92,7 +93,7 @@ Status key: `Proposed` = awaiting Stage 3 approval; then per task `In progress` 
 
 | ID | Owner | Task | Depends on | Done check | Status |
 |---|---|---|---|---|---|
-| T-010 | Frontend | Home page (`/`) | T-003, T-004, T-007 | FLOWS §2.1: trust line, 01/02/03 feature entries (single link per entry, numerals re-pack when feature hidden), how-we-check pointer; loading/partial/empty/error/offline states; ≤1 tap to any feature; no hard-coded field/scheme counts; tests | Approved — todo |
+| T-010 | Frontend | Home page (`/`) | T-003, T-004, T-007 | FLOWS §2.1: trust line, 01/02/03 feature entries (single link per entry, numerals re-pack when feature hidden), how-we-check pointer; loading/partial/empty/error/offline states; ≤1 tap to any feature; no hard-coded field/scheme counts; tests | **Done** |
 | T-011 | Frontend | Checklist content UI (`/checklist`) | T-004, T-007 | FLOWS §2.2: reality check, Before/At/After steps, Bag Check fieldsets, fee table (stacks <480px), red flags + "If it goes wrong" + complaint links, sources footer, outbound-link notice; unverified/expired omitted; no text inputs; copy count-agnostic; tests with fixtures | Approved — todo |
 | T-012 | Frontend | Checklist ticks + Reset + localStorage persistence | T-011 | Native checkboxes only; ticks persist to `samjho:checklist-ticks` (validated unique id array, unknown/expired ids dropped, malformed ignored/removed, no animation on restore); Reset removes key, unchecks, `aria-disabled` when none, focus stays, live status "Ticks cleared"; storage-blocked falls back to memory with no error UI; tests S-09 | Approved — todo |
 | T-013 | Frontend | Cheque SVG illustration + hotspots + accessible field list | T-003, T-004 | Original blank-cheque SVG marked clearly SAMPLE (real-text label), schematic only, no real bank name/logo/account/customer/signature/security mimicry; 8 hotspots ≥44×44px `aria-hidden` not focusable; accessible field-button list (works for 8 or P1 6 fields, no count copy); keyboard/touch; tests | Approved — todo |

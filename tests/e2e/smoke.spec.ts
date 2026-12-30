@@ -1,15 +1,36 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const brand = JSON.parse(
+  readFileSync(path.join(process.cwd(), 'src', 'config', 'brand.json'), 'utf8'),
+) as { name: string; nameDevanagari: string; tagline: string };
+const en = JSON.parse(
+  readFileSync(path.join(process.cwd(), 'src', 'i18n', 'locales', 'en-IN.json'), 'utf8'),
+) as Record<string, string>;
+
+const formatEn = (key: string) => en[key].replace(/\{appName\}/g, brand.name);
 
 test('scaffold page renders brand config and light tokens', async ({ page }) => {
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle('Home — Samjho');
+  await expect(page).toHaveTitle(formatEn('homeTitle'));
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const heading = page.getByRole('heading', { level: 1 });
-  await expect(heading).toContainText('Samjho');
-  await expect(heading).toContainText('समझो');
-  await expect(page.getByText('Samjho. Check. Then go.')).toBeVisible();
+  await expect(heading).toHaveText(en.homeH1);
+
+  const lockup = page.getByTestId('home-lockup');
+  await expect(lockup).toContainText(brand.name);
+  await expect(lockup).toContainText(brand.nameDevanagari);
+  await expect(page.locator('.home-tagline')).toHaveText(brand.tagline);
+  await expect(page.getByTestId('home-trust-line')).toHaveText(en.homeTrustLine);
+
+  // Production content ships empty, so Home shows the fixed re-check notice.
+  const notice = page.getByTestId('home-recheck-notice');
+  await expect(notice).toHaveCount(1);
+  await expect(notice.locator('.recheck-copy')).toHaveText(en.recheckCopy);
+  await expect(page.getByTestId('home-entry')).toHaveCount(0);
 
   const theme = await page.evaluate(() => ({
     background: getComputedStyle(document.body).backgroundColor,

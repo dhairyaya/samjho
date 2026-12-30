@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { enDictionary } from '@/i18n/en';
 import { formatMessage } from '@/i18n/format';
+import { getHomeFeatureEntries } from '@/lib/homeAvailability';
 import { HomeContent } from '@/components/HomeContent';
 
 export const metadata: Metadata = {
@@ -8,5 +9,6 @@ export const metadata: Metadata = {
 };
 
 export default function NotFound() {
-  return <HomeContent showHomeLink />;
+  const initialEntries = getHomeFeatureEntries();
+  return <HomeContent showHomeLink initialEntries={initialEntries} />;
 }

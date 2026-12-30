@@ -70,8 +70,9 @@ Agents run one at a time to save free quota. They share knowledge through files 
     - T-008 is strictly the audio manifest schema, static asset validation and stub/fixture clips (accept dropped-in `.mp3`/`.opus` files) — do not install heavy local TTS runtimes.
     - T-009 (link checker + weekly CI) is deferred until after T-018 so core UI features land first.
 11. **Checkpoints (pause and report to the owner, do not start the next stage until approved):**
-    - After Foundation (T-001–T-008): show the running app locally before continuing.
+    - After Foundation (T-001–T-008): show the running app locally before continuing. (Approved by owner 30 Dec 2026.)
     - After Features (T-010–T-019, with T-009 after T-018): show the running app locally before PWA hardening (T-020) and Userbot (T-023) begin.
+12. **Target dates are no longer constraints (owner decision 30 Dec 2026):** dates in SPEC §12 and the timeline below are planning references only. Start the next task as soon as the previous task passes. Quality gates and human gates (H-01–H-06) stay in force; never mark content verified or Hindi reviewed without the human verifier/reviewer. If a task is blocked by a human gate, continue with unblocked work.
 
 ## Model routing
 

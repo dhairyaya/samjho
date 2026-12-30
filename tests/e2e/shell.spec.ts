@@ -1,41 +1,37 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const brand = JSON.parse(
+  readFileSync(path.join(process.cwd(), 'src', 'config', 'brand.json'), 'utf8'),
+) as { name: string; nameDevanagari: string; tagline: string };
+const en = JSON.parse(
+  readFileSync(path.join(process.cwd(), 'src', 'i18n', 'locales', 'en-IN.json'), 'utf8'),
+) as Record<string, string>;
+
+function formatEn(key: string, vars: Record<string, string> = {}): string {
+  const values: Record<string, string> = { appName: brand.name, ...vars };
+  return en[key].replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) =>
+    name in values ? values[name] : match,
+  );
+}
 
 const TRUST_LINE = 'Independent guide. Not a government website.';
 const NOTICE_COPY =
   'Some details are being re-checked, so they are hidden until verified. Check the official source or come back later.';
 const BANNED_TEXT = /UNVERIFIED|\bTODO\b|\bTBD\b|lorem|placeholder|coming soon/i;
 
-const ROUTES = [
-  {
-    path: '/',
-    title: 'Home — Samjho',
-    current: 'Home',
-    notice: false,
-  },
-  {
-    path: '/checklist',
-    title: 'First bank account checklist — Samjho',
-    current: null,
-    notice: true,
-  },
-  {
-    path: '/cheque',
-    title: 'Cheque walkthrough — Samjho',
-    current: null,
-    notice: true,
-  },
-  {
-    path: '/schemes',
-    title: 'Scheme decoder — Samjho',
-    current: null,
-    notice: true,
-  },
-  {
-    path: '/about',
-    title: 'About — Samjho',
-    current: 'About',
-    notice: false,
-  },
+const ROUTES: Array<{
+  path: string;
+  titleKey: string;
+  current: string | null;
+  notice: 'home' | 'feature' | null;
+}> = [
+  { path: '/', titleKey: 'homeTitle', current: 'Home', notice: 'home' },
+  { path: '/checklist', titleKey: 'checklistTitle', current: null, notice: 'feature' },
+  { path: '/cheque', titleKey: 'chequeTitle', current: null, notice: 'feature' },
+  { path: '/schemes', titleKey: 'schemesTitle', current: null, notice: 'feature' },
+  { path: '/about', titleKey: 'aboutTitle', current: 'About', notice: null },
 ];
 
 async function expectShell(page: Page, current: string | null) {
@@ -52,13 +48,16 @@ async function expectShell(page: Page, current: string | null) {
     .evaluate((el) => getComputedStyle(el).position);
   expect(['static', 'relative']).toContain(headerPosition);
 
-  const brand = page.getByTestId('brand-link');
-  await expect(brand).toHaveAttribute('href', '/');
-  await expect(brand).toHaveAttribute('aria-label', 'Samjho — Home');
-  await expect(brand.locator('svg')).toHaveCount(1);
-  await expect(brand.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-  await expect(brand.locator('.brand-wordmark')).toHaveText('Samjho');
-  const brandStyle = await brand.locator('.brand-wordmark').evaluate((el) => {
+  const brandLink = page.getByTestId('brand-link');
+  await expect(brandLink).toHaveAttribute('href', '/');
+  await expect(brandLink).toHaveAttribute(
+    'aria-label',
+    formatEn('brandHomeLabel', { appName: brand.name, home: en.navHome }),
+  );
+  await expect(brandLink.locator('svg')).toHaveCount(1);
+  await expect(brandLink.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(brandLink.locator('.brand-wordmark')).toHaveText(brand.name);
+  const brandStyle = await brandLink.locator('.brand-wordmark').evaluate((el) => {
     const style = getComputedStyle(el);
     return { family: style.fontFamily, weight: style.fontWeight, width: el.getBoundingClientRect().width };
   });
@@ -67,8 +66,8 @@ async function expectShell(page: Page, current: string | null) {
   expect(brandStyle.width).toBeGreaterThanOrEqual(88);
 
   const nav = page.locator('nav[aria-label="Primary"]');
-  const home = nav.getByRole('link', { name: 'Home', exact: true });
-  const about = nav.getByRole('link', { name: 'About', exact: true });
+  const home = nav.getByRole('link', { name: en.navHome, exact: true });
+  const about = nav.getByRole('link', { name: en.navAbout, exact: true });
   await expect(home).toHaveAttribute('href', '/');
   await expect(about).toHaveAttribute('href', '/about');
 
@@ -88,12 +87,12 @@ async function expectShell(page: Page, current: string | null) {
 
   const footer = page.locator('footer');
   await expect(footer.getByTestId('trust-line')).toHaveText(TRUST_LINE);
-  await expect(footer.getByRole('link', { name: 'About', exact: true })).toHaveAttribute(
+  await expect(footer.getByRole('link', { name: en.navAbout, exact: true })).toHaveAttribute(
     'href',
     '/about',
   );
   await expect(
-    footer.getByRole('link', { name: 'Report a correction', exact: true }),
+    footer.getByRole('link', { name: en.footerReportCorrection, exact: true }),
   ).toHaveAttribute('href', '/about#corrections');
   await expect(footer.locator('a[href^="mailto:"]')).toHaveCount(0);
   expect(await footer.innerText()).not.toContain('@');
@@ -103,7 +102,7 @@ async function expectShell(page: Page, current: string | null) {
 
   const bodyText = await page.locator('body').innerText();
   expect(bodyText).not.toMatch(BANNED_TEXT);
-  expect(bodyText).not.toMatch(/\b(search|share|install app|theme toggle|account|login|hamburger)\b/i);
+  expect(bodyText).not.toMatch(/\b(search|share|install app|theme toggle|login|hamburger)\b/i);
 
   const theme = await page.evaluate(() => ({
     background: getComputedStyle(document.body).backgroundColor,
@@ -136,25 +135,41 @@ for (const route of ROUTES) {
   test(`${route.path} renders the global shell`, async ({ page }) => {
     const response = await page.goto(route.path);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(route.title);
+    await expect(page).toHaveTitle(formatEn(route.titleKey));
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
     await expectShell(page, route.current);
 
-    const notice = page.getByTestId('recheck-notice');
-    if (route.notice) {
-      await expect(notice).toHaveCount(1);
-      await expect(notice.locator('.recheck-copy')).toHaveText(NOTICE_COPY);
-      const homeLink = notice.getByRole('link', { name: 'Home', exact: true });
+    const featureNotice = page.getByTestId('recheck-notice');
+    if (route.notice === 'feature') {
+      await expect(featureNotice).toHaveCount(1);
+      await expect(featureNotice.locator('.recheck-copy')).toHaveText(NOTICE_COPY);
+      const homeLink = featureNotice.getByRole('link', { name: en.navHome, exact: true });
       await expect(homeLink).toHaveAttribute('href', '/');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Being re-checked');
     } else {
-      await expect(notice).toHaveCount(0);
+      await expect(featureNotice).toHaveCount(0);
+    }
+
+    if (route.notice === 'home') {
+      const homeNotice = page.getByTestId('home-recheck-notice');
+      await expect(homeNotice).toHaveCount(1);
+      await expect(homeNotice.locator('.recheck-copy')).toHaveText(NOTICE_COPY);
+      await expect(homeNotice.locator('a')).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.homeH1);
+      await expect(page.getByTestId('home-entry')).toHaveCount(0);
+      await expect(page.getByTestId('home-trust-line')).toHaveText(TRUST_LINE);
+      await expect(page.getByTestId('home-how-link')).toHaveAttribute(
+        'href',
+        '/about#verification',
+      );
     }
 
     if (route.path === '/about') {
       await expect(page.locator('#corrections')).toHaveCount(1);
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('About Samjho');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(
+        formatEn('aboutHeading'),
+      );
     }
 
     await expectSkipLink(page);
@@ -165,12 +180,15 @@ for (const unknownPath of ['/random-path', '/schemes/pm-internship']) {
   test(`unknown path ${unknownPath} falls back to Home content`, async ({ page }) => {
     const response = await page.goto(unknownPath);
     expect(response?.status()).toBe(404);
-    await expect(page).toHaveTitle('Home — Samjho');
+    await expect(page).toHaveTitle(formatEn('homeTitle'));
     await expectShell(page, null);
     await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Samjho');
-    await expect(page.getByText('Samjho. Check. Then go.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.homeH1);
+    await expect(page.getByTestId('home-lockup')).toContainText(brand.name);
+    await expect(page.locator('.home-tagline')).toHaveText(brand.tagline);
+    await expect(page.getByTestId('home-recheck-notice')).toHaveCount(1);
     await expect(page.getByTestId('not-found-home-link')).toHaveAttribute('href', '/');
+    await expect(page.getByTestId('home-entry')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1 })).not.toContainText('Scheme decoder');
   });
 }

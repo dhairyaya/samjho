@@ -9,12 +9,43 @@ type FixtureBundle = {
   dictionary: Record<string, string>;
 };
 
+const brand = JSON.parse(
+  readFileSync(path.join(process.cwd(), 'src', 'config', 'brand.json'), 'utf8'),
+) as { name: string; nameDevanagari: string; tagline: string };
+const en = JSON.parse(
+  readFileSync(path.join(process.cwd(), 'src', 'i18n', 'locales', 'en-IN.json'), 'utf8'),
+) as Record<string, string>;
 const FI = JSON.parse(
   readFileSync(
     path.join(process.cwd(), 'tests', 'fixtures', 'hindi-reviewed-bundle.json'),
     'utf8',
   ),
 ) as FixtureBundle;
+
+function format(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) =>
+    name in vars ? vars[name] : match,
+  );
+}
+
+function enFormat(key: string, vars: Record<string, string> = {}): string {
+  return format(en[key], { appName: brand.name, tagline: brand.tagline, ...vars });
+}
+
+function fiFormat(key: string, vars: Record<string, string> = {}): string {
+  return format(FI.dictionary[key], {
+    appName: brand.name,
+    tagline: brand.tagline,
+    ...vars,
+  });
+}
+
+const HI_LANGUAGE = FI.dictionary.languageHindi;
+const EN_BRAND_HOME = enFormat('brandHomeLabel', { home: en.navHome });
+const HI_BRAND_HOME = format(FI.dictionary.brandHomeLabel, {
+  appName: brand.nameDevanagari,
+  home: FI.dictionary.navHome,
+});
 
 async function installHiBundle(page: Page, bundle: unknown) {
   await page.addInitScript((value) => {
@@ -24,14 +55,22 @@ async function installHiBundle(page: Page, bundle: unknown) {
   }, bundle);
 }
 
+async function installHomeState(page: Page, available: string[]) {
+  await page.addInitScript((value) => {
+    (
+      window as unknown as { __SAMJHO_TEST_HOME_STATE__?: unknown }
+    ).__SAMJHO_TEST_HOME_STATE__ = { available: value };
+  }, available);
+}
+
 test.describe('language gate without a reviewed Hindi bundle', () => {
   test('production build renders no language toggle on any route', async ({ page }) => {
     for (const routePath of ['/', '/checklist', '/cheque', '/schemes', '/about']) {
       await page.goto(routePath);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.getByTestId('language-toggle')).toHaveCount(0);
-      await expect(page.getByRole('group', { name: 'Language' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'हिंदी' })).toHaveCount(0);
+      await expect(page.getByRole('group', { name: en.languageGroupLabel })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: HI_LANGUAGE })).toHaveCount(0);
       await expect(page.getByTestId('language-status')).toHaveText('');
     }
   });
@@ -51,9 +90,9 @@ test.describe('language gate without a reviewed Hindi bundle', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByTestId('language-toggle')).toHaveCount(0);
-    await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'Samjho — Home');
-    await expect(page.locator('.brand-wordmark')).toHaveText('Samjho');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Samjho');
+    await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', EN_BRAND_HOME);
+    await expect(page.locator('.brand-wordmark')).toHaveText(brand.name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.homeH1);
     expect(await page.evaluate(() => localStorage.getItem('samjho:lang'))).toBe('hi-IN');
     await context.close();
   });
@@ -75,7 +114,7 @@ test.describe('language gate without a reviewed Hindi bundle', () => {
     await page.goto('/');
     await expect(page.getByTestId('language-toggle')).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('.brand-wordmark')).toHaveText('Samjho');
+    await expect(page.locator('.brand-wordmark')).toHaveText(brand.name);
     await context.close();
   });
 
@@ -83,7 +122,7 @@ test.describe('language gate without a reviewed Hindi bundle', () => {
     browser,
   }) => {
     const incomplete = { ...FI.dictionary };
-    delete (incomplete as Record<string, string>).homeKicker;
+    delete (incomplete as Record<string, string>).homeH1;
     const invalidBundles: unknown[] = [
       { ...FI, verified: false },
       { ...FI, hiReviewedBy: null },
@@ -101,8 +140,8 @@ test.describe('language gate without a reviewed Hindi bundle', () => {
       await page.goto('/');
       await expect(page.getByTestId('language-toggle')).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'Samjho — Home');
-      await expect(page.locator('.brand-wordmark')).toHaveText('Samjho');
+      await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', EN_BRAND_HOME);
+      await expect(page.locator('.brand-wordmark')).toHaveText(brand.name);
       await context.close();
     }
   });
@@ -130,13 +169,13 @@ test.describe('language gate without a reviewed Hindi bundle', () => {
         'aria-pressed',
         'true',
       );
-      await expect(page.getByRole('button', { name: 'हिंदी' })).toHaveAttribute(
+      await expect(page.getByRole('button', { name: HI_LANGUAGE })).toHaveAttribute(
         'aria-pressed',
         'false',
       );
-      await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'Samjho — Home');
-      await expect(page.locator('.brand-wordmark')).toHaveText('Samjho');
-      await expect(page.locator('.home-tagline')).toHaveText('Samjho. Check. Then go.');
+      await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', EN_BRAND_HOME);
+      await expect(page.locator('.brand-wordmark')).toHaveText(brand.name);
+      await expect(page.locator('.home-tagline')).toHaveText(brand.tagline);
       if (stored !== null) {
         expect(await page.evaluate(() => localStorage.getItem('samjho:lang'))).toBe(stored);
       } else {
@@ -155,15 +194,17 @@ test('reviewed Hindi bundle swaps in place, preserves state, stops audio and per
 
   const toggle = page.getByTestId('language-toggle');
   await expect(toggle).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
+  await expect(page.getByRole('group', { name: en.languageGroupLabel })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page).toHaveTitle('Home — Samjho');
-  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'Samjho — Home');
-  await expect(page.locator('.brand-wordmark')).toHaveText('Samjho');
-  await expect(page.getByText('Samjho. Check. Then go.')).toBeVisible();
+  await expect(page).toHaveTitle(enFormat('homeTitle'));
+  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', EN_BRAND_HOME);
+  await expect(page.locator('.brand-wordmark')).toHaveText(brand.name);
+  await expect(page.locator('.home-tagline')).toHaveText(brand.tagline);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.homeH1);
+  await expect(page.getByTestId('home-trust-line')).toHaveText(en.homeTrustLine);
   await expect(page.getByTestId('language-status')).toHaveText('');
   await expect(toggle).toHaveAttribute('role', 'group');
-  await expect(toggle).toHaveAttribute('aria-label', 'Language');
+  await expect(toggle).toHaveAttribute('aria-label', en.languageGroupLabel);
 
   await page.evaluate(() => {
     const w = window as unknown as { __sameDocument?: string; __audioStops?: number };
@@ -174,11 +215,11 @@ test('reviewed Hindi bundle swaps in place, preserves state, stops audio and per
     });
   });
 
-  // Keyboard path: skip link, brand, Home, About, English, हिंदी.
+  // Keyboard path: skip link, brand, Home, About, English, Hindi.
   for (let index = 0; index < 6; index += 1) {
     await page.keyboard.press('Tab');
   }
-  const hindi = page.getByRole('button', { name: 'हिंदी' });
+  const hindi = page.getByRole('button', { name: HI_LANGUAGE });
   await expect(hindi).toBeFocused();
   const focusStyle = await hindi.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -199,14 +240,20 @@ test('reviewed Hindi bundle swaps in place, preserves state, stops audio and per
   await expect(hindi).toHaveAttribute('aria-pressed', 'true');
   const english = page.getByRole('button', { name: 'English' });
   await expect(english).toHaveAttribute('aria-pressed', 'false');
-  await expect(page).toHaveTitle('होम — Samjho');
-  await expect(page.locator('.brand-wordmark')).toHaveText('समझो');
+  await expect(page).toHaveTitle(fiFormat('homeTitle'));
+  await expect(page.locator('.brand-wordmark')).toHaveText(brand.nameDevanagari);
   await expect(page.locator('.brand-wordmark')).toHaveAttribute('lang', 'hi');
-  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'समझो — होम');
+  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', HI_BRAND_HOME);
   await expect(page.locator('.home-tagline')).toHaveCount(0);
-  await expect(page.getByText('Samjho. Check. Then go.')).toHaveCount(0);
-  await expect(page.locator('.home-kicker')).toHaveText(FI.dictionary.homeKicker);
-  await expect(page.locator('.info-note')).toHaveText(FI.dictionary.homeNote);
+  await expect(page.getByText(brand.tagline)).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(FI.dictionary.homeH1);
+  await expect(page.getByTestId('home-trust-line')).toHaveText(FI.dictionary.homeTrustLine);
+  await expect(page.getByTestId('home-recheck-notice').locator('.recheck-copy')).toHaveText(
+    FI.dictionary.recheckCopy,
+  );
+  await expect(page.locator('#home-how-heading')).toHaveText(FI.dictionary.homeHowWeCheckHeading);
+  await expect(page.locator('.home-how__body')).toHaveText(FI.dictionary.homeHowWeCheckBody);
+  await expect(page.getByTestId('home-how-link')).toHaveText(FI.dictionary.homeHowWeCheckLink);
   await expect(page.getByTestId('skip-link')).toHaveText(FI.dictionary.skipToContent);
   const nav = page.locator('nav');
   await expect(nav).toHaveAttribute('aria-label', FI.dictionary.navLabel);
@@ -223,6 +270,7 @@ test('reviewed Hindi bundle swaps in place, preserves state, stops audio and per
       .getByRole('link', { name: FI.dictionary.footerReportCorrection, exact: true }),
   ).toHaveAttribute('href', '/about#corrections');
   await expect(page.getByTestId('language-status')).toHaveText(FI.dictionary.languageStatus);
+  await expect(page.locator('.home-kicker, .info-note')).toHaveCount(0);
 
   const state = await page.evaluate(() => {
     const w = window as unknown as { __sameDocument?: string; __audioStops?: number };
@@ -261,11 +309,12 @@ test('reviewed Hindi bundle swaps in place, preserves state, stops audio and per
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(english).toBeFocused();
   await expect(english).toHaveAttribute('aria-pressed', 'true');
-  await expect(page).toHaveTitle('Home — Samjho');
-  await expect(page.locator('.brand-wordmark')).toHaveText('Samjho');
-  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'Samjho — Home');
-  await expect(page.locator('.home-tagline')).toHaveText('Samjho. Check. Then go.');
-  await expect(page.getByTestId('language-status')).toHaveText('Language: English');
+  await expect(page).toHaveTitle(enFormat('homeTitle'));
+  await expect(page.locator('.brand-wordmark')).toHaveText(brand.name);
+  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', EN_BRAND_HOME);
+  await expect(page.locator('.home-tagline')).toHaveText(brand.tagline);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.homeH1);
+  await expect(page.getByTestId('language-status')).toHaveText(en.languageStatus);
   const back = await page.evaluate(() => {
     const w = window as unknown as { __sameDocument?: string; __audioStops?: number };
     return {
@@ -281,41 +330,98 @@ test('reviewed Hindi bundle swaps in place, preserves state, stops audio and per
   expect(back.keys).toEqual(['samjho:lang']);
 });
 
+test('reviewed Hindi bundle swaps Home feature entries in place without navigating', async ({
+  page,
+}) => {
+  await installHomeState(page, ['checklist', 'cheque', 'schemes']);
+  await installHiBundle(page, FI);
+  await page.goto('/');
+  await expect(page.getByTestId('home-entry')).toHaveCount(3);
+  await expect(page.locator('.home-feature__title').nth(0)).toHaveText(en.checklistHeading);
+  await expect(page.locator('.home-feature__summary').nth(0)).toHaveText(
+    en.homeChecklistOneLiner,
+  );
+  await page.evaluate(() => {
+    const w = window as unknown as { __sameDocument?: string; __startPath?: string };
+    w.__sameDocument = 'kept';
+    w.__startPath = window.location.pathname;
+  });
+
+  await page.getByRole('button', { name: HI_LANGUAGE }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(FI.dictionary.homeH1);
+  await expect(page.locator('.home-tagline')).toHaveCount(0);
+  await expect(page.getByTestId('home-trust-line')).toHaveText(FI.dictionary.homeTrustLine);
+  await expect(page.getByTestId('home-entry')).toHaveCount(3);
+
+  const expectedHi = [
+    ['checklist', '01', FI.dictionary.checklistHeading, FI.dictionary.homeChecklistOneLiner, FI.dictionary.homeChecklistWhatYouGet],
+    ['cheque', '02', FI.dictionary.chequeHeading, FI.dictionary.homeChequeOneLiner, FI.dictionary.homeChequeWhatYouGet],
+    ['schemes', '03', FI.dictionary.schemesHeading, FI.dictionary.homeSchemesOneLiner, FI.dictionary.homeSchemesWhatYouGet],
+  ];
+  for (let index = 0; index < expectedHi.length; index += 1) {
+    const [id, numeral, title, summary, get] = expectedHi[index];
+    const entry = page.getByTestId('home-entry').nth(index);
+    await expect(entry).toHaveAttribute('data-feature', id);
+    await expect(entry.locator('.home-feature__num')).toHaveText(numeral);
+    await expect(entry.locator('.home-feature__num')).toHaveAttribute('aria-hidden', 'true');
+    await expect(entry.locator('h2')).toHaveText(title);
+    await expect(entry.locator('.home-feature__summary')).toHaveText(summary);
+    await expect(entry.locator('.home-feature__get')).toHaveText(get);
+  }
+  await expect(page.locator('.home-how__body')).toHaveText(FI.dictionary.homeHowWeCheckBody);
+  await expect(page.locator('#home-how-heading')).toHaveText(
+    FI.dictionary.homeHowWeCheckHeading,
+  );
+  await expect(page.getByTestId('home-how-link')).toHaveText(FI.dictionary.homeHowWeCheckLink);
+  const state = await page.evaluate(() => {
+    const w = window as unknown as { __sameDocument?: string; __startPath?: string };
+    return { marker: w.__sameDocument, path: window.location.pathname, start: w.__startPath };
+  });
+  expect(state.marker).toBe('kept');
+  expect(state.path).toBe(state.start);
+});
+
 const ROUTES = [
   {
     path: '/',
-    enTitle: 'Home — Samjho',
-    hiTitle: `होम — Samjho`,
-    hiHeading: 'समझो',
+    enTitle: enFormat('homeTitle'),
+    hiTitle: fiFormat('homeTitle'),
+    hiHeading: FI.dictionary.homeH1,
     notice: false,
+    home: true,
   },
   {
     path: '/checklist',
-    enTitle: 'First bank account checklist — Samjho',
-    hiTitle: 'पहला बैंक खाता जाँच सूची — Samjho',
+    enTitle: enFormat('checklistTitle'),
+    hiTitle: fiFormat('checklistTitle'),
     hiHeading: FI.dictionary.recheckHeading,
     notice: true,
+    home: false,
   },
   {
     path: '/cheque',
-    enTitle: 'Cheque walkthrough — Samjho',
-    hiTitle: 'चेक वॉकथ्रू — Samjho',
+    enTitle: enFormat('chequeTitle'),
+    hiTitle: fiFormat('chequeTitle'),
     hiHeading: FI.dictionary.recheckHeading,
     notice: true,
+    home: false,
   },
   {
     path: '/schemes',
-    enTitle: 'Scheme decoder — Samjho',
-    hiTitle: 'योजना डिकोडर — Samjho',
+    enTitle: enFormat('schemesTitle'),
+    hiTitle: fiFormat('schemesTitle'),
     hiHeading: FI.dictionary.recheckHeading,
     notice: true,
+    home: false,
   },
   {
     path: '/about',
-    enTitle: 'About — Samjho',
-    hiTitle: 'परिचय — Samjho',
-    hiHeading: 'Samjho के बारे में',
+    enTitle: enFormat('aboutTitle'),
+    hiTitle: fiFormat('aboutTitle'),
+    hiHeading: fiFormat('aboutHeading'),
     notice: false,
+    home: false,
   },
 ];
 
@@ -326,12 +432,12 @@ for (const route of ROUTES) {
     await expect(page.getByTestId('language-toggle')).toBeVisible();
     await expect(page).toHaveTitle(route.enTitle);
 
-    await page.getByRole('button', { name: 'हिंदी' }).click();
+    await page.getByRole('button', { name: HI_LANGUAGE }).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
     await expect(page).toHaveTitle(route.hiTitle);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(route.hiHeading);
-    await expect(page.getByText('Samjho. Check. Then go.')).toHaveCount(0);
+    await expect(page.getByText(brand.tagline)).toHaveCount(0);
     await expect(page.getByTestId('trust-line')).toHaveText(FI.dictionary.footerTrustLine);
     await expect(page.getByTestId('skip-link')).toHaveText(FI.dictionary.skipToContent);
     await expect(page).toHaveTitle(route.hiTitle);
@@ -342,9 +448,22 @@ for (const route of ROUTES) {
       await expect(
         notice.getByRole('link', { name: FI.dictionary.navHome, exact: true }),
       ).toHaveAttribute('href', '/');
-      expect(await page.locator('main').innerText()).not.toContain('First bank account checklist');
-      expect(await page.locator('main').innerText()).not.toContain('Cheque walkthrough');
-      expect(await page.locator('main').innerText()).not.toContain('Scheme decoder');
+      expect(await page.locator('main').innerText()).not.toContain(en.checklistHeading);
+      expect(await page.locator('main').innerText()).not.toContain(en.chequeHeading);
+      expect(await page.locator('main').innerText()).not.toContain(en.schemesHeading);
+    }
+
+    if (route.home) {
+      await expect(page.locator('.home-tagline')).toHaveCount(0);
+      await expect(page.getByTestId('home-recheck-notice').locator('.recheck-copy')).toHaveText(
+        FI.dictionary.recheckCopy,
+      );
+      await expect(page.locator('.home-how__body')).toHaveText(
+        FI.dictionary.homeHowWeCheckBody,
+      );
+      await expect(page.getByTestId('home-how-link')).toHaveText(
+        FI.dictionary.homeHowWeCheckLink,
+      );
     }
 
     if (route.path === '/about') {
@@ -356,11 +475,6 @@ for (const route of ROUTES) {
         FI.dictionary.aboutCorrectionsBody,
       );
     }
-
-    if (route.path === '/') {
-      await expect(page.locator('.home-kicker')).toHaveText(FI.dictionary.homeKicker);
-      await expect(page.locator('.home-tagline')).toHaveCount(0);
-    }
   });
 }
 
@@ -368,21 +482,22 @@ test('persisted samjho:lang reloads in the stored reviewed language', async ({ p
   await installHiBundle(page, FI);
   await page.goto('/');
   await expect(page.getByTestId('language-toggle')).toBeVisible();
-  await page.getByRole('button', { name: 'हिंदी' }).click();
+  await page.getByRole('button', { name: HI_LANGUAGE }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
 
   await page.reload();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
   await expect(page.getByTestId('language-toggle')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'हिंदी' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: HI_LANGUAGE })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('.brand-wordmark')).toHaveText('समझो');
-  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'समझो — होम');
+  await expect(page.locator('.brand-wordmark')).toHaveText(brand.nameDevanagari);
+  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', HI_BRAND_HOME);
   await expect(page.locator('.home-tagline')).toHaveCount(0);
-  await expect(page).toHaveTitle('होम — Samjho');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(FI.dictionary.homeH1);
+  await expect(page).toHaveTitle(fiFormat('homeTitle'));
   expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(['samjho:lang']);
 });
 
@@ -418,7 +533,7 @@ test('language swap keeps scroll position and does not navigate or reload', asyn
   });
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
-  await expect(page.locator('.brand-wordmark')).toHaveText('समझो');
+  await expect(page.locator('.brand-wordmark')).toHaveText(brand.nameDevanagari);
   const after = await page.evaluate(() => {
     const w = window as unknown as {
       __sameDocument?: string;
@@ -461,11 +576,12 @@ test('language toggle still swaps in place when localStorage is blocked', async 
   await installHiBundle(page, FI);
   await page.goto('/');
   await expect(page.getByTestId('language-toggle')).toBeVisible();
-  await page.getByRole('button', { name: 'हिंदी' }).click();
+  await page.getByRole('button', { name: HI_LANGUAGE }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
-  await expect(page.locator('.brand-wordmark')).toHaveText('समझो');
-  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', 'समझो — होम');
+  await expect(page.locator('.brand-wordmark')).toHaveText(brand.nameDevanagari);
+  await expect(page.getByTestId('brand-link')).toHaveAttribute('aria-label', HI_BRAND_HOME);
   await expect(page.locator('.home-tagline')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(FI.dictionary.homeH1);
 });
 
 test.describe('320px reflow with toggle available', () => {
@@ -497,7 +613,7 @@ test.describe('320px reflow with toggle available', () => {
       expect(box!.width).toBeGreaterThanOrEqual(44);
     }
 
-    await page.getByRole('button', { name: 'हिंदी' }).click();
+    await page.getByRole('button', { name: HI_LANGUAGE }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
     const wordmarkBox = await page.locator('.brand-wordmark').boundingBox();
     expect(wordmarkBox).not.toBeNull();
