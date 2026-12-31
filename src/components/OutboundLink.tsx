@@ -11,6 +11,7 @@ type OutboundLinkProps = {
   detail?: string;
   className?: string;
   testId?: string;
+  offlineTestId?: string;
 };
 
 function isOffline(): boolean {
@@ -29,6 +30,7 @@ export function OutboundLink({
   detail,
   className,
   testId,
+  offlineTestId = 'outbound-offline-notice',
 }: OutboundLinkProps) {
   const { t } = useI18n();
   const [offlineHref, setOfflineHref] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function OutboundLink({
         <span
           className="outbound-offline"
           role="status"
-          data-testid="outbound-offline-notice"
+          data-testid={offlineTestId}
         >
           <span className="outbound-offline__text">{t('outboundOfflineNotice')}</span>{' '}
           <span className="outbound-offline__url">{offlineHref}</span>

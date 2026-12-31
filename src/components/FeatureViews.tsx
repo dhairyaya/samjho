@@ -1,16 +1,5 @@
 'use client';
 
-import { useI18n } from '@/i18n/I18nProvider';
-
 export { ChecklistView } from './ChecklistView';
 export { ChequeView } from './ChequeView';
-
-export function SchemesView() {
-  const { t } = useI18n();
-  return (
-    <article className="page-column prose-column">
-      <h1 className="page-title">{t('schemesHeading')}</h1>
-      <p className="page-lead">{t('schemesLead')}</p>
-    </article>
-  );
-}
+export { SchemesView } from './SchemesView';

@@ -1723,6 +1723,190 @@ a {
   }
 }
 
+/* Scheme decoder — editorial disclosure cards */
+.schemes-page {
+  min-width: 0;
+}
+
+.schemes-results {
+  margin-top: var(--fp-space-7);
+  min-width: 0;
+}
+
+.scheme-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scheme-list__item {
+  min-width: 0;
+}
+
+.scheme-card {
+  min-width: 0;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-card);
+  background: var(--fp-surface);
+  box-shadow: none;
+}
+
+.scheme-card__summary {
+  display: block;
+  width: 100%;
+  min-height: var(--fp-checkbox-row-min);
+  padding: var(--fp-space-5);
+  border-radius: calc(var(--fp-radius-card) - 1px);
+  color: var(--fp-text);
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scheme-card__summary::-webkit-details-marker {
+  display: none;
+}
+
+.scheme-card__summary:hover .scheme-card__name,
+.scheme-card__summary:focus-visible .scheme-card__name,
+.scheme-card[open] .scheme-card__name {
+  background-size: 100% 2px;
+}
+
+.scheme-card__summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fp-space-4);
+}
+
+.scheme-card__name {
+  min-width: 0;
+  color: var(--fp-text);
+  font-family: var(--fp-font-display);
+  font-size: var(--fp-fs-h3);
+  font-weight: var(--fp-fw-semibold);
+  line-height: var(--fp-lh-h3);
+  overflow-wrap: anywhere;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 2px;
+  transition: background-size var(--fp-dur-base) var(--fp-ease-standard);
+}
+
+.scheme-card__chevron {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--fp-text);
+  transition: transform var(--fp-dur-base) var(--fp-ease-standard);
+}
+
+.scheme-card[open] .scheme-card__chevron {
+  transform: rotate(180deg);
+}
+
+.scheme-card__row {
+  display: block;
+  margin-top: var(--fp-space-3);
+}
+
+.scheme-card__label {
+  display: block;
+  color: var(--fp-text);
+  font-size: var(--fp-fs-xs);
+  font-weight: var(--fp-fw-semibold);
+  line-height: var(--fp-lh-xs);
+}
+
+.scheme-card__text {
+  display: block;
+  margin-top: var(--fp-space-1);
+  color: var(--fp-text);
+  font-size: var(--fp-fs-body);
+  line-height: var(--fp-lh-body);
+  overflow-wrap: anywhere;
+}
+
+.scheme-card__catch {
+  display: block;
+  margin-top: var(--fp-space-4);
+  padding: var(--fp-space-3) var(--fp-space-4);
+  border-radius: var(--fp-radius-tag);
+  background: var(--fp-warning-bg);
+  color: var(--fp-on-warning-bg);
+}
+
+.scheme-card__catch-label {
+  display: block;
+  font-size: var(--fp-fs-xs);
+  font-weight: var(--fp-fw-bold);
+  line-height: var(--fp-lh-xs);
+}
+
+.scheme-card__catch-text {
+  display: block;
+  margin-top: var(--fp-space-1);
+  font-size: var(--fp-fs-sm);
+  line-height: var(--fp-lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.scheme-card__body {
+  min-width: 0;
+  margin: 0 var(--fp-space-5) var(--fp-space-5);
+  padding: var(--fp-space-4) 0 0 var(--fp-space-4);
+  border-top: 1px solid var(--fp-border);
+  border-left: 1px solid var(--fp-border);
+}
+
+.scheme-card__benefit {
+  margin: 0 0 var(--fp-space-4);
+}
+
+.scheme-card__benefit-text {
+  margin: var(--fp-space-1) 0 0;
+  color: var(--fp-text);
+  font-size: var(--fp-fs-body);
+  line-height: var(--fp-lh-body);
+  overflow-wrap: anywhere;
+}
+
+.scheme-card__link-row {
+  margin: 0 0 var(--fp-space-3);
+}
+
+.scheme-card__leaving {
+  margin: 0 0 var(--fp-space-4);
+}
+
+.scheme-card__checked {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  margin: 0;
+  color: var(--fp-text);
+  font-size: var(--fp-fs-sm);
+  line-height: var(--fp-lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.scheme-card__checked time {
+  font-variant-numeric: tabular-nums;
+}
+
+.scheme-card__checked-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1735,5 +1919,10 @@ a {
 
   .cheque-tip-panel {
     animation: none;
+  }
+
+  .scheme-card__chevron,
+  .scheme-card__name {
+    transition: none !important;
   }
 }
