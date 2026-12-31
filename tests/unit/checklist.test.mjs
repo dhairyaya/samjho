@@ -349,20 +349,21 @@ test('formatDisplayDate renders UTC dates in the active locale', () => {
 
 test('checklist components and CSS encode the fixed semantics, tick persistence and reset', () => {
   const view = read('src/components/ChecklistView.tsx');
+  const sourcesFooter = read('src/components/SourcesFooter.tsx');
   const outbound = read('src/components/OutboundLink.tsx');
   const bridge = read('src/lib/checklistTestBridge.ts');
   const ticks = read('src/lib/checklistTicks.ts');
   const css = read('src/app/globals.css');
 
   // Fixed section order and headings.
-  assert.match(view, /id="reality"[\s\S]*id="steps"[\s\S]*id="bag-check"[\s\S]*id="fees"[\s\S]*id="red-flags"[\s\S]*id="sources"/);
+  assert.match(view, /id="reality"[\s\S]*id="steps"[\s\S]*id="bag-check"[\s\S]*id="fees"[\s\S]*id="red-flags"/);
+  assert.match(view, /<SourcesFooter sources=\{content\.sources\} locale=\{locale\} \/>/);
   assert.match(view, /t\('checklistRealityHeading'\)/);
   assert.match(view, /t\('checklistStepsHeading'\)/);
   assert.match(view, /t\('checklistBagHeading'\)/);
   assert.match(view, /t\('checklistFeesHeading'\)/);
   assert.match(view, /t\('checklistRedFlagsHeading'\)/);
   assert.match(view, /t\('checklistIfWrongHeading'\)/);
-  assert.match(view, /t\('checklistSourcesHeading'\)/);
   assert.match(view, /<h4 className="step-item__title">/);
   assert.match(view, /aria-hidden="true"/);
   assert.match(view, /<fieldset/);
@@ -371,8 +372,6 @@ test('checklist components and CSS encode the fixed semantics, tick persistence 
   assert.match(view, /<caption/);
   assert.match(view, /<th scope="col">/);
   assert.match(view, /<time dateTime=/);
-  assert.match(view, /<details/);
-  assert.match(view, /<summary/);
   assert.match(view, /type="checkbox"/);
   assert.match(view, /data-testid="reality-check"/);
   assert.match(view, /data-testid="steps-section"/);
@@ -380,7 +379,18 @@ test('checklist components and CSS encode the fixed semantics, tick persistence 
   assert.match(view, /data-testid="fees-table"/);
   assert.match(view, /data-testid="redflags-list"/);
   assert.match(view, /data-testid="complaint-block"/);
-  assert.match(view, /data-testid="sources-footer"/);
+
+  // The shared sources footer keeps the checklist footer semantics.
+  assert.match(sourcesFooter, /id="sources"/);
+  assert.match(sourcesFooter, /className="checklist-section sources-footer"/);
+  assert.match(sourcesFooter, /data-testid="sources-footer"/);
+  assert.match(sourcesFooter, /t\('checklistSourcesHeading'\)/);
+  assert.match(sourcesFooter, /t\('checklistCheckedPrefix'\)/);
+  assert.match(sourcesFooter, /t\('checklistSourcesFrom', \{ count: String\(entries\.length\) \}\)/);
+  assert.match(sourcesFooter, /<time dateTime=/);
+  assert.match(sourcesFooter, /<details/);
+  assert.match(sourcesFooter, /<summary/);
+  assert.match(sourcesFooter, /data-testid="source-entry"/);
 
   // Tick persistence lives in one storage module; the view stays storage-free.
   assert.doesNotMatch(view, /localStorage|sessionStorage/);

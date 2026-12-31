@@ -10,6 +10,9 @@ import {
 type Json = Record<string, any>;
 
 const root = process.cwd();
+const brand = JSON.parse(
+  readFileSync(path.join(root, 'src', 'config', 'brand.json'), 'utf8'),
+) as { name: string };
 const en = JSON.parse(
   readFileSync(path.join(root, 'src', 'i18n', 'locales', 'en-IN.json'), 'utf8'),
 ) as Record<string, string>;
@@ -37,6 +40,14 @@ const hiBundle = JSON.parse(
     'utf8',
   ),
 ) as { dictionary: Record<string, string> };
+
+function format(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) =>
+    name in vars ? vars[name] : match,
+  );
+}
+
+const LEAVING_NOTICE = format(en.outboundLeavingNotice, { appName: brand.name });
 
 const FIXED_NOW = '2026-12-30';
 const AFTER_BOUNDARY = '2027-01-11';
@@ -272,7 +283,10 @@ test('normal cheque page renders SAMPLE label, blank SVG drawing, disclaimer and
   // Field list.
   const heading = page.locator('#cheque-fields-heading');
   await expect(heading).toHaveText(en.chequeFieldsHeading);
-  await expect(page.locator('main h2')).toHaveText([en.chequeFieldsHeading]);
+  await expect(page.locator('main h2')).toHaveText([
+    en.chequeFieldsHeading,
+    en.checklistSourcesHeading,
+  ]);
   await expect(page.locator('.cheque-fields__hint')).toHaveText(en.chequeListHint);
 
   const fieldButtons = page.locator('.cheque-field-list button');
@@ -552,6 +566,18 @@ test('expired fields leave hotspots, drawing and list; list numerals re-pack', a
   await page.getByTestId('hotspot-payee').click();
   await expect(page.locator('#field-btn-payee')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#field-btn-payee .cheque-field-btn__selected')).toHaveText(en.chequeSelectedLabel);
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('payee').name['en-IN']);
+  await expect(page.getByTestId('tip-next')).toHaveAttribute(
+    'aria-label',
+    format(en.chequeNextFieldName, {
+      name: fixtureField('amount-figures').name['en-IN'],
+    }),
+  );
+  await expect(page.locator('main')).not.toContainText(fixtureField('date').text['en-IN']);
+  await expect(page.locator('main')).not.toContainText(fixtureField('date').name['en-IN']);
+  await expect(page.getByTestId('tip-panel')).not.toContainText(
+    fixtureField('date').name['en-IN'],
+  );
 });
 
 test('below-floor selections and malformed injected content render the neutral notice', async ({
@@ -628,6 +654,10 @@ test('language swap updates cheque copy and drawing labels while keeping the sel
   await page.locator('#field-btn-date').click();
   await expect(page.locator('#field-btn-date')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#field-btn-date .cheque-field-btn__selected')).toHaveText(en.chequeSelectedLabel);
+  const enDateName = fixtureField('date').name['en-IN'];
+  await expect(page.locator('#tip-heading')).toHaveText(enDateName);
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['en-IN']);
+  await expect(page.getByTestId('tip-mistake')).toHaveText(fixtureField('date').mistake['en-IN']);
 
   await page.getByRole('button', { name: hiBundle.dictionary.languageHindi }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
@@ -663,6 +693,30 @@ test('language swap updates cheque copy and drawing labels while keeping the sel
     hiBundle.dictionary.chequeSelectedLabel,
   );
   await expect(page.getByTestId('cheque-drawn-date').getByTestId('cheque-selected-highlight')).toHaveCount(1);
+
+  // The open tip panel swaps copy in place and keeps the same field open.
+  const panel = page.locator('#tip-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#tip-heading')).toHaveText(hiDateName);
+  await expect(panel.locator('.cheque-tip-panel__eyebrow')).toHaveText(
+    hiBundle.dictionary.chequeTipEyebrow,
+  );
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['hi-IN']);
+  await expect(panel.locator('.cheque-tip-mistake__label')).toHaveText(
+    hiBundle.dictionary.chequeCommonMistake,
+  );
+  await expect(page.getByTestId('tip-mistake')).toHaveText(fixtureField('date').mistake['hi-IN']);
+  await expect(page.getByTestId('tip-next')).toHaveAttribute(
+    'aria-label',
+    format(hiBundle.dictionary.chequeNextFieldName, {
+      name: fixtureField('payee').name['hi-IN'],
+    }),
+  );
+  await expect(page.getByTestId('tip-next')).toContainText(
+    hiBundle.dictionary.chequeNextFieldLabel,
+  );
+  await expect(page.getByTestId('tip-close')).toHaveText(hiBundle.dictionary.chequeClose);
+
   const svgText = (await page.getByTestId('cheque-svg').locator('text').allTextContents())
     .join(' ')
     .replace(/\s+/g, ' ');
@@ -672,7 +726,696 @@ test('language swap updates cheque copy and drawing labels while keeping the sel
   await expect(page.locator('h1')).toHaveText(en.chequeHeading);
   await expect(page.locator('#field-btn-date')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#field-btn-date .cheque-field-btn__selected')).toHaveText(en.chequeSelectedLabel);
+  await expect(page.locator('#tip-heading')).toHaveText(enDateName);
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['en-IN']);
+  await expect(page.getByTestId('tip-close')).toHaveText(en.chequeClose);
   expect(await page.evaluate(() => (window as unknown as { __sameDocument?: string }).__sameDocument)).toBe('kept');
+});
+
+test('tip panel shows verified content, common mistake and OR BEARER guidance from list and hotspots', async ({
+  page,
+}) => {
+  const audioRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/audio\/|\.mp3|\.opus/.test(request.url())) audioRequests.push(request.url());
+  });
+  await openNormal(page);
+
+  const panel = page.locator('#tip-panel');
+  const status = page.locator('#tip-status');
+  await expect(panel).toHaveCount(1);
+  await expect(panel).toBeHidden();
+  await expect(panel.locator('button')).toHaveCount(0);
+  await expect(status).toHaveText('');
+
+  // Collapsed panel controls are not in the tab order.
+  await page.locator('#field-btn-micr-band').focus();
+  await page.keyboard.press('Tab');
+  const tabTarget = await page.evaluate(() => ({
+    inPanel:
+      document.activeElement instanceof Element &&
+      document.activeElement.closest('#tip-panel') !== null,
+  }));
+  expect(tabTarget.inPanel).toBe(false);
+
+  // Open from the list button (keyboard).
+  const date = page.locator('#field-btn-date');
+  const dateField = fixtureField('date');
+  await date.focus();
+  await page.keyboard.press('Enter');
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#tip-heading')).toHaveText(dateField.name['en-IN']);
+  await expect(panel.locator('.cheque-tip-panel__eyebrow')).toHaveText(en.chequeTipEyebrow);
+  await expect(page.getByTestId('tip-text')).toHaveText(dateField.text['en-IN']);
+  await expect(panel.locator('.cheque-tip-mistake__label')).toHaveText(en.chequeCommonMistake);
+  await expect(page.getByTestId('tip-mistake')).toHaveText(dateField.mistake['en-IN']);
+  await expect(page.locator('#field-btn-date .cheque-field-btn__selected')).toHaveText(
+    en.chequeSelectedLabel,
+  );
+  await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(1);
+
+  const mistakeStyle = await page.getByTestId('tip-common-mistake').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, color: style.color };
+  });
+  expect(mistakeStyle.background).toBe('rgb(255, 224, 102)');
+  expect(mistakeStyle.color).toBe('rgb(22, 35, 59)');
+
+  // The panel is not a dialog or live region; the separate status line announces the open.
+  const panelSemantics = await panel.evaluate((element) => ({
+    role: element.getAttribute('role'),
+    ariaLive: element.getAttribute('aria-live'),
+    ariaModal: element.getAttribute('aria-modal'),
+  }));
+  expect(panelSemantics).toEqual({ role: null, ariaLive: null, ariaModal: null });
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toHaveAttribute('aria-live', 'polite');
+  await expect(status).toHaveText(
+    format(en.chequeTipOpened, { name: dateField.name['en-IN'] }),
+  );
+  await expect(panel.locator('input, textarea, select')).toHaveCount(0);
+
+  // Action row: Next field then Close; no Listen/audio controls in T-014.
+  const actions = page.getByTestId('tip-actions');
+  await expect(actions.locator('button')).toHaveCount(2);
+  await expect(actions.locator('button').nth(0)).toHaveAttribute('data-testid', 'tip-next');
+  await expect(actions.locator('button').nth(1)).toHaveAttribute('data-testid', 'tip-close');
+  const next = page.getByTestId('tip-next');
+  await expect(next).toContainText(en.chequeNextFieldLabel);
+  await expect(next).toHaveAttribute(
+    'aria-label',
+    format(en.chequeNextFieldName, { name: fixtureField('payee').name['en-IN'] }),
+  );
+  await expect(next.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  const close = page.getByTestId('tip-close');
+  await expect(close).toHaveText(en.chequeClose);
+  await expect(page.getByRole('button', { name: en.chequeClose, exact: true })).toHaveCount(1);
+  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Listen');
+
+  const nextBox = await next.boundingBox();
+  const closeBox = await close.boundingBox();
+  expect(nextBox).not.toBeNull();
+  expect(closeBox).not.toBeNull();
+  expect(nextBox!.height).toBeGreaterThanOrEqual(48);
+  expect(closeBox!.height).toBeGreaterThanOrEqual(48);
+  if (Math.abs(nextBox!.y - closeBox!.y) < 1) {
+    expect(closeBox!.x - (nextBox!.x + nextBox!.width)).toBeGreaterThanOrEqual(7.5);
+  } else {
+    expect(closeBox!.y - (nextBox!.y + nextBox!.height)).toBeGreaterThanOrEqual(7.5);
+  }
+
+  // No focus trap: tabbing leaves the panel after Close.
+  await next.focus();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  const escapedPanel = await page.evaluate(
+    () =>
+      document.activeElement instanceof Element &&
+      document.activeElement.closest('#tip-panel') === null,
+  );
+  expect(escapedPanel).toBe(true);
+
+  // Opening from hotspots keeps focus where it was and replaces the same panel.
+  await date.focus();
+  await page.getByTestId('hotspot-payee').click();
+  const payeeField = fixtureField('payee');
+  await expect(date).toBeFocused();
+  await expect(panel).toHaveCount(1);
+  await expect(page.locator('#tip-heading')).toHaveCount(1);
+  await expect(page.locator('#tip-heading')).toHaveText(payeeField.name['en-IN']);
+  await expect(page.getByTestId('tip-text')).toHaveText(payeeField.text['en-IN']);
+  await expect(page.getByTestId('tip-text')).toContainText('Strike out "OR BEARER"');
+  await expect(page.getByTestId('tip-mistake')).toHaveText(payeeField.mistake['en-IN']);
+  await expect(page.locator('#field-btn-payee')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#field-btn-date')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(1);
+  await expect(page.locator('#field-btn-payee .cheque-field-btn__selected')).toHaveText(
+    en.chequeSelectedLabel,
+  );
+  await expect(status).toHaveText(
+    format(en.chequeTipOpened, { name: payeeField.name['en-IN'] }),
+  );
+
+  await page.getByTestId('hotspot-crossing').click();
+  const crossingField = fixtureField('crossing');
+  await expect(date).toBeFocused();
+  await expect(page.locator('#tip-heading')).toHaveText(crossingField.name['en-IN']);
+  await expect(page.getByTestId('tip-text')).toHaveText(crossingField.text['en-IN']);
+  await expect(page.getByTestId('tip-text')).toContainText('Strike out "OR BEARER"');
+  await expect(page.getByTestId('tip-mistake')).toHaveText(crossingField.mistake['en-IN']);
+  await expect(page.locator('#field-btn-crossing')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(1);
+  await expect(status).toHaveText(
+    format(en.chequeTipOpened, { name: crossingField.name['en-IN'] }),
+  );
+
+  const mainText = await page.locator('main').innerText();
+  expect(mainText).not.toMatch(BANNED_TEXT);
+  expect(mainText).not.toMatch(COUNT_COPY);
+  expect(mainText).not.toMatch(BANK_NAME);
+  expect(audioRequests).toEqual([]);
+});
+
+test('clicking the already-open field keeps the tip open without re-announcing or stopping audio', async ({
+  page,
+}) => {
+  await openNormal(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __audioStops?: number };
+    w.__audioStops = 0;
+    document.addEventListener('samjho-audio-stop', () => {
+      w.__audioStops = (w.__audioStops ?? 0) + 1;
+    });
+  });
+  const stops = () =>
+    page.evaluate(() => (window as unknown as { __audioStops?: number }).__audioStops ?? 0);
+
+  const date = page.locator('#field-btn-date');
+  const status = page.locator('#tip-status');
+  const opened = format(en.chequeTipOpened, {
+    name: fixtureField('date').name['en-IN'],
+  });
+  await date.click();
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(date).toHaveAttribute('aria-expanded', 'true');
+  await expect(status).toHaveText(opened);
+  expect(await stops()).toBe(1);
+
+  await date.click();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('date').name['en-IN']);
+  await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(1);
+  await expect(status).toHaveText(opened);
+  expect(await stops()).toBe(1);
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(date).toHaveAttribute('aria-expanded', 'true');
+  await expect(status).toHaveText(opened);
+  expect(await stops()).toBe(1);
+});
+
+test('Next field walks every verified field, stops audio each time and focuses Close on the last field', async ({
+  page,
+}) => {
+  const audioRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/audio\/|\.mp3|\.opus/.test(request.url())) audioRequests.push(request.url());
+  });
+  await openNormal(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __audioStops?: number };
+    w.__audioStops = 0;
+    document.addEventListener('samjho-audio-stop', () => {
+      w.__audioStops = (w.__audioStops ?? 0) + 1;
+    });
+  });
+  const stops = () =>
+    page.evaluate(() => (window as unknown as { __audioStops?: number }).__audioStops ?? 0);
+
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#field-btn-date')).toBeFocused();
+  const firstNextHandle = await page.getByTestId('tip-next').elementHandle();
+  let expectedStops = 1;
+  expect(await stops()).toBe(expectedStops);
+
+  for (let index = 1; index < ALL_FIELD_IDS.length; index += 1) {
+    const field = fixtureField(ALL_FIELD_IDS[index]);
+    const previous = fixtureField(ALL_FIELD_IDS[index - 1]);
+    const next = page.getByTestId('tip-next');
+    await expect(next).toHaveAttribute(
+      'aria-label',
+      format(en.chequeNextFieldName, { name: field.name['en-IN'] }),
+    );
+    await expect(next).toContainText(en.chequeNextFieldLabel);
+    await expect(next.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    if (index === 1) await next.focus();
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    expectedStops += 1;
+
+    await expect(page.locator('#tip-heading')).toHaveText(field.name['en-IN']);
+    await expect(page.getByTestId('tip-text')).toHaveText(field.text['en-IN']);
+    await expect(page.locator(`#field-btn-${field.id}`)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(`#field-btn-${previous.id}`)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(1);
+    await expect(
+      page.locator(`#field-btn-${field.id} .cheque-field-btn__selected`),
+    ).toHaveText(en.chequeSelectedLabel);
+    await expect(page.locator('#tip-status')).toHaveText(
+      format(en.chequeTipOpened, { name: field.name['en-IN'] }),
+    );
+    expect(await stops()).toBe(expectedStops);
+
+    if (index === 1 && firstNextHandle) {
+      const sameButton = await firstNextHandle.evaluate(
+        (element) => element.isConnected && element.getAttribute('data-testid') === 'tip-next',
+      );
+      expect(sameButton).toBe(true);
+    }
+
+    if (index === ALL_FIELD_IDS.length - 1) {
+      await expect(page.getByTestId('tip-next')).toHaveCount(0);
+      await expect(page.getByTestId('tip-close')).toBeFocused();
+    } else {
+      await expect(page.getByTestId('tip-next')).toBeFocused();
+    }
+  }
+
+  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.locator('#field-btn-micr-band')).toHaveAttribute('aria-expanded', 'true');
+  const mainText = await page.locator('main').innerText();
+  expect(mainText).not.toContain('Listen');
+  expect(mainText).not.toMatch(BANNED_TEXT);
+  expect(mainText).not.toMatch(COUNT_COPY);
+  expect(audioRequests).toEqual([]);
+});
+
+test('Close and Escape follow the focus, scroll and live-region rules', async ({ page }) => {
+  await openNormal(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __audioStops?: number };
+    w.__audioStops = 0;
+    document.addEventListener('samjho-audio-stop', () => {
+      w.__audioStops = (w.__audioStops ?? 0) + 1;
+    });
+  });
+  const stops = () =>
+    page.evaluate(() => (window as unknown as { __audioStops?: number }).__audioStops ?? 0);
+  const panel = page.locator('#tip-panel');
+  const status = page.locator('#tip-status');
+  const settle = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+
+  // Escape while focus is on the owning field button.
+  const date = page.locator('#field-btn-date');
+  await date.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeVisible();
+  await expect(status).toHaveText(
+    format(en.chequeTipOpened, { name: fixtureField('date').name['en-IN'] }),
+  );
+  await settle();
+  await page.evaluate(() => {
+    const w = window as unknown as { __scrollApiCalls?: number };
+    w.__scrollApiCalls = 0;
+    const originalScrollTo = window.scrollTo.bind(window);
+    window.scrollTo = ((...args: Parameters<typeof window.scrollTo>) => {
+      (w.__scrollApiCalls as number) += 1;
+      return originalScrollTo(...args);
+    }) as typeof window.scrollTo;
+    const originalScrollBy = window.scrollBy.bind(window);
+    window.scrollBy = ((...args: Parameters<typeof window.scrollBy>) => {
+      (w.__scrollApiCalls as number) += 1;
+      return originalScrollBy(...args);
+    }) as typeof window.scrollBy;
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (
+      this: Element,
+      ...args: Parameters<Element['scrollIntoView']>
+    ) {
+      (w.__scrollApiCalls as number) += 1;
+      return originalScrollIntoView.apply(this, args);
+    };
+  });
+  const scrollBeforeEscape = await page.evaluate(() => window.scrollY);
+  expect(await stops()).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(0);
+  await expect(status).toHaveText('');
+  const afterEscapeScroll = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+    calls: (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls ?? 0,
+  }));
+  expect(afterEscapeScroll.scrollY).toBe(
+    Math.min(scrollBeforeEscape, afterEscapeScroll.maxScroll),
+  );
+  expect(afterEscapeScroll.calls).toBe(0);
+  expect(await stops()).toBe(2);
+
+  // Escape while focus is inside the panel returns focus to the owning button.
+  const payee = page.locator('#field-btn-payee');
+  await payee.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('payee').name['en-IN']);
+  await page.getByTestId('tip-next').focus();
+  expect(await stops()).toBe(3);
+  await settle();
+  await page.evaluate(() => {
+    (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls = 0;
+  });
+  const scrollBeforePanelEscape = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(payee).toBeFocused();
+  await expect(payee).toHaveAttribute('aria-expanded', 'false');
+  await expect(status).toHaveText('');
+  const afterPanelEscape = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+    calls: (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls ?? 0,
+  }));
+  expect(afterPanelEscape.scrollY).toBe(
+    Math.min(scrollBeforePanelEscape, afterPanelEscape.maxScroll),
+  );
+  expect(afterPanelEscape.calls).toBe(0);
+  expect(await stops()).toBe(4);
+
+  // Close button while focus is inside the panel returns focus to the owner.
+  const crossing = page.locator('#field-btn-crossing');
+  await crossing.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#tip-heading')).toHaveText(
+    fixtureField('crossing').name['en-IN'],
+  );
+  const close = page.getByTestId('tip-close');
+  expect(await stops()).toBe(5);
+  await close.scrollIntoViewIfNeeded();
+  await settle();
+  await close.focus();
+  await settle();
+  await page.evaluate(() => {
+    (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls = 0;
+  });
+  const scrollBeforeClose = await page.evaluate(() => window.scrollY);
+  await close.click();
+  await expect(panel).toBeHidden();
+  await expect(crossing).toBeFocused();
+  await expect(crossing).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.cheque-field-btn__selected')).toHaveCount(0);
+  await expect(status).toHaveText('');
+  const afterClose = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+    calls: (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls ?? 0,
+  }));
+  expect(afterClose.scrollY).toBe(Math.min(scrollBeforeClose, afterClose.maxScroll));
+  expect(afterClose.calls).toBe(0);
+  expect(await stops()).toBe(6);
+
+  // Escape from another list button closes without moving focus.
+  const signature = page.locator('#field-btn-signature');
+  await signature.click();
+  await expect(page.locator('#tip-heading')).toHaveText(
+    fixtureField('signature').name['en-IN'],
+  );
+  expect(await stops()).toBe(7);
+  const other = page.locator('#field-btn-cheque-number');
+  await other.focus();
+  await settle();
+  await page.evaluate(() => {
+    (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls = 0;
+  });
+  const scrollBeforeListEscape = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(other).toBeFocused();
+  await expect(signature).toHaveAttribute('aria-expanded', 'false');
+  await expect(status).toHaveText('');
+  const afterListEscape = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+    calls: (window as unknown as { __scrollApiCalls?: number }).__scrollApiCalls ?? 0,
+  }));
+  expect(afterListEscape.scrollY).toBe(
+    Math.min(scrollBeforeListEscape, afterListEscape.maxScroll),
+  );
+  expect(afterListEscape.calls).toBe(0);
+  expect(await stops()).toBe(8);
+});
+
+test('opening a tip reveals the panel with one instant scroll only when it is fully off-screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __scrollCalls?: unknown[] };
+    w.__scrollCalls = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (
+      this: Element,
+      arg?: boolean | ScrollIntoViewOptions,
+    ) {
+      w.__scrollCalls!.push(
+        typeof arg === 'object' && arg !== null ? { ...arg } : arg ?? null,
+      );
+      return original.call(this, arg as never);
+    };
+  });
+  await openNormal(page);
+
+  const date = page.locator('#field-btn-date');
+  await date.evaluate((element) => {
+    const top = element.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, top);
+    (element as HTMLElement).focus({ preventScroll: true });
+  });
+  const before = await page.evaluate(() => {
+    const list = document.querySelector('.cheque-field-list')!.getBoundingClientRect();
+    return { scrollY: window.scrollY, listBottom: list.bottom, vh: window.innerHeight };
+  });
+  expect(before.listBottom).toBeGreaterThanOrEqual(before.vh);
+
+  await page.evaluate(() => {
+    (window as unknown as { __scrollCalls?: unknown[] }).__scrollCalls = [];
+  });
+  await page.keyboard.press('Enter');
+  const panel = page.locator('#tip-panel');
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const rect = document.querySelector('#tip-panel')!.getBoundingClientRect();
+        return rect.top < window.innerHeight && rect.bottom > 0;
+      }),
+    )
+    .toBe(true);
+
+  const after = await page.evaluate(() => {
+    const rect = document.querySelector('#tip-panel')!.getBoundingClientRect();
+    const heading = document.querySelector('#tip-heading')!.getBoundingClientRect();
+    return {
+      scrollY: window.scrollY,
+      calls: (window as unknown as { __scrollCalls?: unknown[] }).__scrollCalls ?? [],
+      activeId:
+        document.activeElement instanceof HTMLElement ? document.activeElement.id : null,
+      headingTop: heading.top,
+      headingBottom: heading.bottom,
+      vh: window.innerHeight,
+    };
+  });
+  expect(after.scrollY).toBeGreaterThan(before.scrollY);
+  expect(after.calls).toHaveLength(1);
+  expect(after.calls[0]).toMatchObject({ behavior: 'auto', block: 'start' });
+  expect(JSON.stringify(after.calls[0])).not.toContain('smooth');
+  expect(after.activeId).toBe('field-btn-date');
+  expect(after.headingTop).toBeGreaterThanOrEqual(0);
+  expect(after.headingBottom).toBeLessThanOrEqual(after.vh);
+
+  // Any visible part of the panel means no scroll at all.
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+  const partial = await page.evaluate(() => {
+    const panelElement = document.querySelector('#tip-panel')!;
+    const topInDoc = panelElement.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, topInDoc - (window.innerHeight - 40));
+    const rect = panelElement.getBoundingClientRect();
+    return {
+      scrollY: window.scrollY,
+      top: rect.top,
+      bottom: rect.bottom,
+      vh: window.innerHeight,
+    };
+  });
+  expect(partial.top).toBeGreaterThan(0);
+  expect(partial.top).toBeLessThan(partial.vh);
+  expect(partial.bottom).toBeGreaterThan(partial.vh);
+
+  const payee = page.locator('#field-btn-payee');
+  await payee.evaluate((element) => (element as HTMLElement).focus({ preventScroll: true }));
+  await page.evaluate(() => {
+    (window as unknown as { __scrollCalls?: unknown[] }).__scrollCalls = [];
+  });
+  const beforeSwitch = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press('Enter');
+  // The selected row marker can change list height; the browser may anchor
+  // scroll, but the app must not call any scroll API while the panel is visible.
+  expect(beforeSwitch).toBeGreaterThan(0);
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('payee').name['en-IN']);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+  const afterSwitch = await page.evaluate(() => {
+    const rect = document.querySelector('#tip-panel')!.getBoundingClientRect();
+    return {
+      scrollY: window.scrollY,
+      calls: (window as unknown as { __scrollCalls?: unknown[] }).__scrollCalls ?? [],
+      activeId:
+        document.activeElement instanceof HTMLElement ? document.activeElement.id : null,
+      panelTop: rect.top,
+      vh: window.innerHeight,
+    };
+  });
+  expect(afterSwitch.calls).toEqual([]);
+  expect(afterSwitch.activeId).toBe('field-btn-payee');
+  expect(afterSwitch.panelTop).toBeGreaterThan(100);
+  expect(afterSwitch.panelTop).toBeLessThan(afterSwitch.vh);
+});
+
+test('cheque sources footer shows dynamic count and date, disclosure, leaving notice and offline link notice', async ({
+  page,
+}) => {
+  await openNormal(page);
+  const footer = page.getByTestId('sources-footer');
+  await expect(footer).toHaveCount(1);
+  await expect(footer.locator('h2')).toHaveText(en.checklistSourcesHeading);
+  const checkedLine = ((await footer.locator('.sources-checked').textContent()) ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  expect(checkedLine).toBe('Checked 27 Dec 2026 from 1 official sources');
+  const checkedTime = footer.locator('.sources-checked time');
+  await expect(checkedTime).toHaveAttribute('datetime', '2026-12-27');
+  await expect(checkedTime).toHaveText('27 Dec 2026');
+
+  await expect(footer.locator('.leaving-notice')).toHaveCount(1);
+  await expect(footer.locator('.leaving-notice')).toHaveText(LEAVING_NOTICE);
+
+  const details = footer.locator('details');
+  await expect(details).toHaveCount(1);
+  await expect(details).not.toHaveAttribute('open', '');
+  await expect(details.locator('summary')).toHaveText(en.checklistViewSources);
+  await details.locator('summary').click();
+  await expect(details).toHaveAttribute('open', '');
+
+  const entries = details.getByTestId('source-entry');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.locator('.sources-list__title')).toHaveText(
+    'Fixture RBI official page (test only)',
+  );
+  await expect(entries.locator('.sources-list__publisher')).toContainText(
+    'Reserve Bank of India',
+  );
+  const entry = entries.first();
+  await expect(entry.locator('time')).toHaveAttribute('datetime', '2026-12-27');
+  await expect(entry.locator('time')).toHaveText('27 Dec 2026');
+  const link = entry.locator('a');
+  await expect(link).toHaveAttribute('href', 'https://www.rbi.org.in/fixture-test-page');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(link).toContainText('www.rbi.org.in');
+  await expect(link).toContainText(en.outboundNote);
+  await expect(footer).not.toContainText('cybercrime');
+  await expect(footer).not.toContainText('myscheme');
+  await expect(footer).not.toContainText('india.gov.in');
+
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-online', 'false');
+  });
+  await link.click();
+  await expect(page).toHaveURL(/\/cheque$/);
+  const notices = entry.locator('[role="status"]');
+  await expect(notices).toHaveCount(1);
+  await expect(notices.locator('.outbound-offline__text')).toHaveText(
+    en.outboundOfflineNotice,
+  );
+  await expect(notices.locator('.outbound-offline__url')).toHaveText(
+    'https://www.rbi.org.in/fixture-test-page',
+  );
+  await link.click();
+  await expect(entry.locator('[role="status"]')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/cheque$/);
+});
+
+test('cheque sources footer count and list follow the retained verified sources', async ({
+  page,
+}) => {
+  const selection = selectionAt(FIXED_NOW, (compiled) => {
+    for (const field of compiled.cheque.fields) {
+      field.sourceIds = ['src-fixture-rbi', 'src-fixture-cyber'];
+    }
+  });
+  expect((selection.content as Json).sources.entries).toHaveLength(2);
+  await openCheque(page, { selection });
+  await expect(page.getByTestId('cheque-page')).toHaveCount(1);
+  const footer = page.getByTestId('sources-footer');
+  await expect(footer).toHaveCount(1);
+  const checkedLine = ((await footer.locator('.sources-checked').textContent()) ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  expect(checkedLine).toBe('Checked 27 Dec 2026 from 2 official sources');
+  await footer.locator('details summary').click();
+  const entries = footer.getByTestId('source-entry');
+  await expect(entries).toHaveCount(2);
+  await expect(entries.locator('.sources-list__title')).toHaveText([
+    'Fixture RBI official page (test only)',
+    'Fixture cybercrime portal page (test only)',
+  ]);
+  await expect(footer).not.toContainText('myscheme');
+});
+
+test('P1 six-field fixture Next chain ends at signature with focus on Close and no copy change', async ({
+  page,
+}) => {
+  await openCheque(page, { selection: selectionAt(FIXED_NOW, makeP1) });
+  await expect(page.getByTestId('cheque-page')).toHaveCount(1);
+  const p1Ids = ['date', 'payee', 'amount-figures', 'amount-words', 'crossing', 'signature'];
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('date').name['en-IN']);
+
+  for (let index = 1; index < p1Ids.length; index += 1) {
+    const field = fixtureField(p1Ids[index]);
+    const next = page.getByTestId('tip-next');
+    await expect(next).toHaveAttribute(
+      'aria-label',
+      format(en.chequeNextFieldName, { name: field.name['en-IN'] }),
+    );
+    if (index === 1) await next.focus();
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tip-heading')).toHaveText(field.name['en-IN']);
+    await expect(page.locator(`#field-btn-${field.id}`)).toHaveAttribute('aria-expanded', 'true');
+    if (index === p1Ids.length - 1) {
+      await expect(page.getByTestId('tip-next')).toHaveCount(0);
+      await expect(page.getByTestId('tip-close')).toBeFocused();
+    } else {
+      await expect(page.getByTestId('tip-next')).toBeFocused();
+    }
+  }
+
+  await expect(page.locator('#tip-next')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Cheque number');
+  await expect(page.locator('main')).not.toContainText('MICR');
+  const mainText = await page.locator('main').innerText();
+  expect(mainText).not.toMatch(COUNT_COPY);
+  expect(mainText).not.toMatch(BANNED_TEXT);
 });
 
 test.describe('320px cheque reflow', () => {
@@ -773,6 +1516,54 @@ test.describe('320px cheque reflow', () => {
       return target !== null && element.contains(target);
     });
     expect(covered).toBe(true);
+
+    const mainText = await page.locator('main').innerText();
+    expect(mainText).not.toMatch(COUNT_COPY);
+    expect(mainText).not.toMatch(BANNED_TEXT);
+  });
+
+  test('open tip panel fits 320px with stacked 48px actions and no overflow', async ({
+    page,
+  }) => {
+    await openNormal(page);
+    await page.locator('#field-btn-date').click();
+    const panel = page.locator('#tip-panel');
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#tip-heading')).toHaveText(
+      fixtureField('date').name['en-IN'],
+    );
+    await expect(page.getByTestId('tip-text')).toBeVisible();
+    await expect(page.getByTestId('tip-mistake')).toBeVisible();
+
+    const overflow = await page.evaluate(() => ({
+      doc: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      inner: window.innerWidth,
+    }));
+    expect(overflow.doc).toBeLessThanOrEqual(overflow.inner);
+    expect(overflow.body).toBeLessThanOrEqual(overflow.inner);
+
+    const panelBox = await panel.boundingBox();
+    expect(panelBox).not.toBeNull();
+    expect(panelBox!.x).toBeGreaterThanOrEqual(0);
+    expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(320);
+
+    const next = page.getByTestId('tip-next');
+    const close = page.getByTestId('tip-close');
+    for (const button of [next, close]) {
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+    }
+    const nextBox = await next.boundingBox();
+    const closeBox = await close.boundingBox();
+    expect(nextBox).not.toBeNull();
+    expect(closeBox).not.toBeNull();
+    expect(closeBox!.y).toBeGreaterThanOrEqual(nextBox!.y + nextBox!.height + 7.5);
 
     const mainText = await page.locator('main').innerText();
     expect(mainText).not.toMatch(COUNT_COPY);

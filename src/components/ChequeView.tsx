@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { pickLocalizedText } from '@/lib/checklistContent';
 import { stopPlayingAudio } from '@/lib/audioStop';
@@ -19,6 +19,7 @@ import type {
 } from '@/lib/featureAvailability';
 import type { VerifiedChequeField } from '@/lib/contentGuard';
 import { RecheckNotice } from './RecheckNotice';
+import { SourcesFooter } from './SourcesFooter';
 
 type ChequeViewProps = {
   initialSelection?: FeatureSelection<SelectedChequeContent>;
@@ -50,13 +51,176 @@ export function ChequeView({ initialSelection }: ChequeViewProps) {
 function ChequeContent({ content }: { content: SelectedChequeContent }) {
   const { t, locale } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const regionRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeTipRef = useRef<() => void>(() => {});
+  const focusCloseRef = useRef(false);
   const fields = content.fields;
   const boardHeight = getChequeBoardHeight(fields.map((field) => field.order));
 
+  const selectedField = selectedId
+    ? fields.find((field) => field.id === selectedId) ?? null
+    : null;
+  const selectedName = selectedField
+    ? pickLocalizedText(selectedField.name, locale)
+    : null;
+  const selectedText = selectedField
+    ? pickLocalizedText(selectedField.text, locale)
+    : null;
+  const selectedMistake = selectedField
+    ? pickLocalizedText(selectedField.mistake, locale)
+    : null;
+  const tip =
+    selectedField && selectedName && selectedText && selectedMistake
+      ? {
+          id: selectedField.id,
+          name: selectedName,
+          text: selectedText,
+          mistake: selectedMistake,
+        }
+      : null;
+  const activeId = tip ? tip.id : null;
+  const activeIndex =
+    activeId === null
+      ? -1
+      : fields.findIndex((field) => field.id === activeId);
+  const nextField =
+    activeIndex >= 0 ? fields[activeIndex + 1] ?? null : null;
+  const nextName = nextField
+    ? pickLocalizedText(nextField.name, locale)
+    : null;
+
   const selectField = (fieldId: string) => {
+    if (fieldId === activeId) return;
+    const field = fields.find((entry) => entry.id === fieldId);
+    if (!field) return;
+    const name = pickLocalizedText(field.name, locale);
+    const text = pickLocalizedText(field.text, locale);
+    const mistake = pickLocalizedText(field.mistake, locale);
+    if (!name || !text || !mistake) return;
     stopPlayingAudio();
     setSelectedId(fieldId);
+    setAnnouncement(t('chequeTipOpened', { name }));
   };
+
+  const closeTip = () => {
+    if (!tip) return;
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const panel = panelRef.current;
+    const focusWasInPanel =
+      panel !== null &&
+      active !== null &&
+      typeof Node !== 'undefined' &&
+      active instanceof Node &&
+      panel.contains(active);
+    const fieldId = tip.id;
+    stopPlayingAudio();
+    setSelectedId(null);
+    setAnnouncement('');
+    focusCloseRef.current = false;
+    if (focusWasInPanel && typeof document !== 'undefined') {
+      const owner = document.getElementById(`field-btn-${fieldId}`);
+      if (owner instanceof HTMLElement) {
+        owner.focus({ preventScroll: true });
+      }
+    }
+  };
+  closeTipRef.current = closeTip;
+
+  const openNextField = () => {
+    if (!tip || !nextField || !nextName) return;
+    stopPlayingAudio();
+    if (activeIndex + 1 === fields.length - 1) {
+      focusCloseRef.current = true;
+    }
+    setSelectedId(nextField.id);
+    setAnnouncement(t('chequeTipOpened', { name: nextName }));
+  };
+
+  // If the selected field disappears from the verified list (for example when
+  // its recheck date passes), close the panel rather than showing a stale tip.
+  useEffect(() => {
+    if (selectedId === null) return;
+    if (fields.some((field) => field.id === selectedId)) return;
+    stopPlayingAudio();
+    setSelectedId(null);
+    setAnnouncement('');
+    focusCloseRef.current = false;
+  }, [fields, selectedId]);
+
+  // Reveal rule: only when no part of the panel is in the viewport, scroll
+  // instantly so the heading and top of the tip are visible. Deferring to the
+  // next frame lets a touch tap finish without the browser retargeting focus
+  // during the gesture. Never move focus.
+  useEffect(() => {
+    if (activeId === null) return;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const panel = panelRef.current;
+    if (!panel || typeof panel.getBoundingClientRect !== 'function') return;
+    let cancelled = false;
+    const reveal = () => {
+      if (cancelled || panel.hidden) return;
+      const rect = panel.getBoundingClientRect();
+      const viewHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+      const viewWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const anyVisible =
+        rect.bottom > 0 &&
+        rect.top < viewHeight &&
+        rect.right > 0 &&
+        rect.left < viewWidth;
+      if (anyVisible) return;
+      if (typeof panel.scrollIntoView === 'function') {
+        panel.scrollIntoView({ behavior: 'auto', block: 'start', inline: 'nearest' });
+      }
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      const frameId = window.requestAnimationFrame(reveal);
+      return () => {
+        cancelled = true;
+        if (typeof window.cancelAnimationFrame === 'function') {
+          window.cancelAnimationFrame(frameId);
+        }
+      };
+    }
+    const timer = window.setTimeout(reveal, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeId]);
+
+  // Escape closes from anywhere inside the walkthrough region (drawing,
+  // list or panel). The listener is on the document so the drawing source
+  // stays free of keyboard handlers.
+  useEffect(() => {
+    if (activeId === null || typeof document === 'undefined') return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const region = regionRef.current;
+      if (!region) return;
+      const active = document.activeElement;
+      if (
+        !active ||
+        typeof Node === 'undefined' ||
+        !(active instanceof Node) ||
+        !region.contains(active)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      closeTipRef.current();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [activeId]);
+
+  useEffect(() => {
+    if (activeId === null || !focusCloseRef.current) return;
+    focusCloseRef.current = false;
+    closeButtonRef.current?.focus({ preventScroll: true });
+  }, [activeId]);
 
   return (
     <article className="cheque-page" data-testid="cheque-page">
@@ -65,7 +229,7 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
         <p className="page-lead">{t('chequeLead')}</p>
       </header>
 
-      <div className="cheque-layout">
+      <div className="cheque-layout" ref={regionRef}>
         <div className="cheque-drawing-block">
           <p className="cheque-sample-label" data-testid="sample-label">
             <strong>{t('chequeSampleLabel')}</strong>
@@ -112,7 +276,7 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
                     key={field.id}
                     field={field}
                     locale={locale}
-                    selected={field.id === selectedId}
+                    selected={field.id === activeId}
                   />
                 ))}
               </svg>
@@ -169,7 +333,7 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
 
           <ul className="cheque-field-list" data-testid="field-list">
             {fields.map((field, index) => {
-              const selected = field.id === selectedId;
+              const selected = field.id === activeId;
               const name =
                 pickLocalizedText(field.name, locale) ?? field.id;
               const numeral = String(index + 1).padStart(2, '0');
@@ -223,14 +387,97 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
             })}
           </ul>
 
-          <div
+          <section
             id="tip-panel"
+            ref={panelRef}
             className="cheque-tip-panel"
             data-testid="tip-panel"
-            hidden
-          />
+            aria-labelledby="tip-heading"
+            hidden={tip === null}
+          >
+            {tip ? (
+              <>
+                <p className="cheque-tip-panel__eyebrow">
+                  {t('chequeTipEyebrow')}
+                </p>
+                <h2 id="tip-heading" className="cheque-tip-panel__heading">
+                  {tip.name}
+                </h2>
+                <p className="cheque-tip-panel__text" data-testid="tip-text">
+                  {tip.text}
+                </p>
+                <div
+                  className="cheque-tip-mistake"
+                  data-testid="tip-common-mistake"
+                >
+                  <p className="cheque-tip-mistake__label">
+                    {t('chequeCommonMistake')}
+                  </p>
+                  <p className="cheque-tip-mistake__text" data-testid="tip-mistake">
+                    {tip.mistake}
+                  </p>
+                </div>
+                <div className="cheque-tip-actions" data-testid="tip-actions">
+                  {/* T-015 audio pill slot: renders before Next in this row. */}
+                  {nextField && nextName ? (
+                    <button
+                      type="button"
+                      className="cheque-tip-action cheque-tip-action--next"
+                      data-testid="tip-next"
+                      aria-label={t('chequeNextFieldName', { name: nextName })}
+                      onClick={openNextField}
+                    >
+                      <span>{t('chequeNextFieldLabel')}</span>
+                      <svg
+                        className="cheque-tip-action__chevron"
+                        aria-hidden="true"
+                        focusable="false"
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                      >
+                        <path
+                          d="M9 6l6 6-6 6"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    ref={closeButtonRef}
+                    className="cheque-tip-action cheque-tip-action--close"
+                    data-testid="tip-close"
+                    onClick={closeTip}
+                  >
+                    {t('chequeClose')}
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </section>
+          <div
+            id="tip-status"
+            className="visually-hidden"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-testid="tip-status"
+          >
+            {announcement}
+          </div>
         </section>
       </div>
+
+      <SourcesFooter
+        sources={content.sources}
+        locale={locale}
+        showLeavingNotice
+      />
     </article>
   );
 }

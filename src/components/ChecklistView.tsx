@@ -32,6 +32,7 @@ import { outboundDomain } from '@/lib/outboundUrl';
 import { DocTagPill } from './DocTagPill';
 import { OutboundLink } from './OutboundLink';
 import { RecheckNotice } from './RecheckNotice';
+import { SourcesFooter } from './SourcesFooter';
 
 type Locale = 'en-IN' | 'hi-IN';
 
@@ -467,76 +468,6 @@ function RedFlagsSection({
           </ul>
         </div>
       ) : null}
-    </section>
-  );
-}
-
-function SourcesFooter({
-  sources,
-  locale,
-}: {
-  sources: FeatureSources;
-  locale: Locale;
-}) {
-  const { t } = useI18n();
-  const checkedDate = formatDisplayDate(sources.checkedOn, locale);
-
-  const entries = sources.entries
-    .map((entry) => {
-      const domain = outboundDomain(entry.url);
-      const entryDate = formatDisplayDate(entry.checkedOn, locale);
-      if (!domain || !entryDate) return null;
-      return { entry, domain, entryDate };
-    })
-    .filter(
-      (
-        item,
-      ): item is {
-        entry: FeatureSources['entries'][number];
-        domain: string;
-        entryDate: string;
-      } => item !== null,
-    );
-
-  if (!checkedDate || entries.length === 0) return null;
-
-  return (
-    <section
-      id="sources"
-      className="checklist-section sources-footer"
-      aria-labelledby="sources-heading"
-      data-testid="sources-footer"
-    >
-      <h2 id="sources-heading" className="section-title">
-        {t('checklistSourcesHeading')}
-      </h2>
-      <p className="sources-checked">
-        {t('checklistCheckedPrefix')}{' '}
-        <time dateTime={sources.checkedOn}>{checkedDate}</time>{' '}
-        {t('checklistSourcesFrom', { count: String(entries.length) })}
-      </p>
-      <details className="sources-disclosure" data-testid="sources-disclosure">
-        <summary className="sources-disclosure__summary">
-          {t('checklistViewSources')}
-        </summary>
-        <ul className="sources-list">
-          {entries.map(({ entry, domain, entryDate }) => (
-            <li key={entry.id} className="sources-list__item" data-testid="source-entry">
-              <span className="sources-list__title">{entry.title}</span>
-              <span className="sources-list__publisher">{entry.publisher}</span>
-              <span className="sources-list__checked">
-                {t('checklistCheckedPrefix')}{' '}
-                <time dateTime={entry.checkedOn}>{entryDate}</time>
-              </span>
-              <OutboundLink
-                href={entry.url}
-                destination={domain}
-                testId={`source-link-${entry.id}`}
-              />
-            </li>
-          ))}
-        </ul>
-      </details>
     </section>
   );
 }

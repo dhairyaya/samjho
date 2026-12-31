@@ -11,6 +11,7 @@ import {
   selectChequeRuntime,
 } from '../../src/lib/featureAvailability.ts';
 import { sanitizeChequeContent } from '../../src/lib/chequeContent.ts';
+import { buildSourceEntries } from '../../src/lib/sourceEntries.ts';
 import {
   CHEQUE_BOARD_HEIGHT,
   CHEQUE_BOARD_HEIGHT_WITHOUT_MICR,
@@ -31,6 +32,12 @@ const enDictionary = JSON.parse(
 const chequeFixture = JSON.parse(
   readFileSync(
     path.join(root, 'tests/fixtures/content-verified/cheque.json'),
+    'utf8',
+  ),
+);
+const sourcesFixture = JSON.parse(
+  readFileSync(
+    path.join(root, 'tests/fixtures/content-verified/sources.json'),
     'utf8',
   ),
 );
@@ -344,4 +351,145 @@ test('cheque drawing source is an original blank schematic with no links, audio 
     css,
     /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.cheque-hotspot:hover\s*\{[^}]*outline:\s*1px dashed/,
   );
+});
+
+test('cheque tip copy keys and OR BEARER fixture coverage are exact and count-free', () => {
+  assert.equal(enDictionary.chequeTipEyebrow, 'Tip');
+  assert.equal(enDictionary.chequeCommonMistake, 'Common mistake');
+  assert.equal(enDictionary.chequeNextFieldLabel, 'Next field');
+  assert.equal(enDictionary.chequeNextFieldName, 'Next field: {name}');
+  assert.equal(enDictionary.chequeClose, 'Close');
+  assert.equal(enDictionary.chequeTipOpened, 'Tip opened: {name}');
+
+  for (const key of [
+    'chequeTipEyebrow',
+    'chequeCommonMistake',
+    'chequeNextFieldLabel',
+    'chequeNextFieldName',
+    'chequeClose',
+    'chequeTipOpened',
+  ]) {
+    assert.doesNotMatch(enDictionary[key], /\b\d+\b/, `${key} must not contain counts`);
+    assert.doesNotMatch(
+      enDictionary[key],
+      /unverified|\btodo\b|\btbd\b|lorem|placeholder|coming soon/i,
+    );
+  }
+
+  const payee = chequeFixture.fields.find((field) => field.id === 'payee');
+  const crossing = chequeFixture.fields.find((field) => field.id === 'crossing');
+  assert.match(payee.text['en-IN'], /Strike out "OR BEARER"/);
+  assert.match(crossing.text['en-IN'], /Strike out "OR BEARER"/);
+  assert.ok(payee.mistake['en-IN'].trim().length > 0);
+  assert.ok(crossing.mistake['en-IN'].trim().length > 0);
+});
+
+test('shared sources footer helper derives live counts and dates from retained sources', () => {
+  const sanitized = sanitizeChequeContent(selectFixture().content, FIXED_NOW);
+  assert.ok(sanitized);
+  const chequeSources = buildSourceEntries(sanitized.sources, 'en-IN');
+  assert.ok(chequeSources);
+  assert.equal(chequeSources.checkedDate, '27 Dec 2026');
+  assert.equal(chequeSources.entries.length, 1);
+  assert.equal(chequeSources.entries[0].domain, 'www.rbi.org.in');
+  assert.equal(chequeSources.entries[0].checkedDate, '27 Dec 2026');
+
+  const twoSources = buildSourceEntries(
+    {
+      checkedOn: '2026-12-28',
+      sourceCount: 2,
+      entries: [
+        sourcesFixture.sources[0],
+        { ...sourcesFixture.sources[3], checkedOn: '2026-12-28' },
+      ],
+    },
+    'en-IN',
+  );
+  assert.ok(twoSources);
+  assert.equal(twoSources.checkedDate, '28 Dec 2026');
+  assert.equal(twoSources.entries.length, 2);
+  assert.equal(twoSources.entries[1].domain, 'www.india.gov.in');
+
+  const hindi = buildSourceEntries(sanitized.sources, 'hi-IN');
+  assert.ok(hindi);
+  assert.match(hindi.checkedDate, /[\u0900-\u097F]/);
+
+  const filtered = buildSourceEntries(
+    {
+      checkedOn: '2026-12-28',
+      sourceCount: 2,
+      entries: [
+        { ...sourcesFixture.sources[0], url: 'http://www.rbi.org.in/bad' },
+        sourcesFixture.sources[3],
+      ],
+    },
+    'en-IN',
+  );
+  assert.ok(filtered);
+  assert.equal(filtered.entries.length, 1);
+
+  assert.equal(
+    buildSourceEntries({ checkedOn: 'not-a-date', sourceCount: 0, entries: [] }, 'en-IN'),
+    null,
+  );
+  assert.equal(
+    buildSourceEntries(
+      { checkedOn: '2026-12-28', sourceCount: 0, entries: [] },
+      'en-IN',
+    ),
+    null,
+  );
+});
+
+test('cheque tip panel source covers open, next, close, escape, reveal and shared sources', () => {
+  const view = read('src/components/ChequeView.tsx');
+  const footer = read('src/components/SourcesFooter.tsx');
+  const helper = read('src/lib/sourceEntries.ts');
+  const css = read('src/app/globals.css');
+
+  assert.match(view, /id="tip-panel"[\s\S]*aria-labelledby="tip-heading"[\s\S]*hidden=\{tip === null\}/);
+  assert.match(view, /t\('chequeTipEyebrow'\)/);
+  assert.match(view, /t\('chequeCommonMistake'\)/);
+  assert.match(view, /t\('chequeNextFieldLabel'\)/);
+  assert.match(view, /t\('chequeNextFieldName', \{ name: nextName \}\)/);
+  assert.match(view, /t\('chequeClose'\)/);
+  assert.match(view, /t\('chequeTipOpened', \{ name \}\)/);
+  assert.match(view, /id="tip-status"[\s\S]*role="status"[\s\S]*aria-live="polite"/);
+  assert.match(view, /aria-atomic="true"/);
+  assert.doesNotMatch(view, /id="tip-panel"[^>]*aria-live/);
+  assert.doesNotMatch(view, /id="tip-panel"[^>]*role="status"/);
+  assert.doesNotMatch(view, /<input|<textarea|<select|<audio|new Audio\(|fetch\(|\.play\(/);
+  assert.match(view, /event\.key !== 'Escape'/);
+  assert.match(view, /document\.addEventListener\('keydown'/);
+  assert.match(view, /region\.contains\(active\)/);
+  assert.match(view, /scrollIntoView\(\{ behavior: 'auto', block: 'start', inline: 'nearest' \}\)/);
+  assert.match(view, /requestAnimationFrame/);
+  assert.match(view, /anyVisible/);
+  assert.match(view, /owner\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(view, /focusCloseRef\.current = true/);
+  assert.match(view, /closeButtonRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(view, /fields\.some\(\(field\) => field\.id === selectedId\)/);
+  assert.match(view, /setSelectedId\(null\)/);
+  assert.match(view, /data-testid="tip-next"/);
+  assert.match(view, /onClick=\{openNextField\}/);
+  assert.match(view, /data-testid="tip-close"/);
+  assert.match(view, /onClick=\{closeTip\}/);
+  assert.match(view, /<SourcesFooter[\s\S]*showLeavingNotice/);
+  assert.doesNotMatch(view, /hard-coded|2026-12-27|27 Dec 2026/);
+
+  assert.match(helper, /formatDisplayDate/);
+  assert.match(helper, /outboundDomain/);
+  assert.match(footer, /buildSourceEntries\(sources, locale\)/);
+  assert.match(footer, /String\(entries\.length\)/);
+  assert.match(footer, /<time dateTime=\{sources\.checkedOn\}>/);
+  assert.match(footer, /t\('outboundLeavingNotice'\)/);
+  assert.match(footer, /<OutboundLink/);
+  assert.match(footer, /data-testid="sources-footer"/);
+
+  assert.match(css, /\.cheque-tip-panel\s*\{[\s\S]*?animation:\s*cheque-tip-rise/);
+  assert.match(css, /@keyframes cheque-tip-rise/);
+  assert.match(css, /\.cheque-tip-mistake\s*\{[\s\S]*?background:\s*var\(--fp-highlight\)/);
+  assert.match(css, /\.cheque-tip-actions\s*\{[\s\S]*?flex-wrap:\s*wrap[\s\S]*?gap:\s*var\(--fp-space-3\)/);
+  assert.match(css, /\.cheque-tip-action\s*\{[\s\S]*?min-height:\s*var\(--fp-touch-primary\)/);
+  assert.match(css, /\.cheque-tip-panel\s*\{\s*animation:\s*none;\s*\}/);
 });
