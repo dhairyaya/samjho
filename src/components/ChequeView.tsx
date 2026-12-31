@@ -18,6 +18,7 @@ import type {
   SelectedChequeContent,
 } from '@/lib/featureAvailability';
 import type { VerifiedChequeField } from '@/lib/contentGuard';
+import { ChequeAudioPlayer } from './ChequeAudioPlayer';
 import { RecheckNotice } from './RecheckNotice';
 import { SourcesFooter } from './SourcesFooter';
 
@@ -59,6 +60,10 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
   const focusCloseRef = useRef(false);
   const fields = content.fields;
   const boardHeight = getChequeBoardHeight(fields.map((field) => field.order));
+  const audioActive =
+    content.audioMode === 'active' &&
+    content.listenAvailable &&
+    !content.waivers.d5;
 
   const selectedField = selectedId
     ? fields.find((field) => field.id === selectedId) ?? null
@@ -138,6 +143,15 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
     setSelectedId(nextField.id);
     setAnnouncement(t('chequeTipOpened', { name: nextName }));
   };
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.setAttribute('data-audio', audioActive ? 'active' : 'text-only');
+    return () => {
+      root.removeAttribute('data-audio');
+    };
+  }, [audioActive]);
 
   // If the selected field disappears from the verified list (for example when
   // its recheck date passes), close the panel rather than showing a stale tip.
@@ -418,7 +432,13 @@ function ChequeContent({ content }: { content: SelectedChequeContent }) {
                   </p>
                 </div>
                 <div className="cheque-tip-actions" data-testid="tip-actions">
-                  {/* T-015 audio pill slot: renders before Next in this row. */}
+                  {audioActive ? (
+                    <ChequeAudioPlayer
+                      fieldId={tip.id}
+                      audio={content.audio}
+                      locale={locale}
+                    />
+                  ) : null}
                   {nextField && nextName ? (
                     <button
                       type="button"

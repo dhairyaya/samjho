@@ -1576,6 +1576,115 @@ a {
   background: var(--fp-surface-sunken);
 }
 
+.cheque-audio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fp-space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cheque-audio__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fp-space-2);
+  min-height: var(--fp-touch-listen);
+  padding: 0 var(--fp-space-5);
+  border: 2px solid var(--fp-primary);
+  border-radius: var(--fp-radius-listen);
+  background: var(--fp-primary);
+  color: var(--fp-on-primary);
+  font-family: var(--fp-font-sans);
+  font-size: var(--fp-fs-body);
+  font-weight: var(--fp-fw-semibold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cheque-audio__pill:hover {
+  border-color: var(--fp-primary-hover);
+  background: var(--fp-primary-hover);
+}
+
+.cheque-audio__pill:focus-visible {
+  outline: 3px solid var(--fp-focus);
+  outline-offset: 2px;
+}
+
+.cheque-audio__pill[aria-busy="true"] {
+  cursor: default;
+}
+
+.cheque-audio__icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+}
+
+.cheque-audio__label {
+  white-space: nowrap;
+}
+
+.cheque-audio__progress-row {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-3);
+  width: 100%;
+  max-width: 240px;
+}
+
+.cheque-audio__progress {
+  flex: 1 1 auto;
+  min-width: 64px;
+  height: 2px;
+  border-radius: var(--fp-radius-full);
+  background: var(--fp-border-strong);
+  overflow: hidden;
+}
+
+.cheque-audio__progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--fp-primary);
+  border-radius: inherit;
+  transition: none;
+}
+
+.cheque-audio__progress-text {
+  flex: 0 0 auto;
+  color: var(--fp-text);
+  font-size: var(--fp-fs-xs);
+  line-height: var(--fp-lh-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cheque-audio__notice,
+.cheque-audio__unsupported {
+  margin: 0;
+  color: var(--fp-text);
+  font-size: var(--fp-fs-sm);
+  line-height: var(--fp-lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.cheque-audio__notice--offline {
+  padding: var(--fp-space-3) var(--fp-space-4);
+  border-left: 4px solid var(--fp-primary);
+  border-radius: var(--fp-radius-tag);
+  background: var(--fp-info-soft);
+  color: var(--fp-on-info-soft);
+}
+
+.cheque-audio__native {
+  display: none;
+}
+
 .cheque-tip-action__chevron {
   flex: 0 0 auto;
   width: 20px;
@@ -1587,6 +1696,18 @@ a {
   .cheque-tip-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .cheque-audio {
+    width: 100%;
+  }
+
+  .cheque-audio__pill {
+    width: 100%;
+  }
+
+  .cheque-audio__progress-row {
+    max-width: none;
   }
 }
 

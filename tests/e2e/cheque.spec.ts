@@ -118,6 +118,46 @@ async function installHiBundle(page: Page) {
   }, hiBundle);
 }
 
+async function installAudio(page: Page, state: Json) {
+  await page.addInitScript((value) => {
+    (
+      window as unknown as { __SAMJHO_TEST_AUDIO__?: unknown }
+    ).__SAMJHO_TEST_AUDIO__ = value;
+  }, state);
+}
+
+async function audioControl(
+  page: Page,
+  action: 'advance' | 'finish' | 'fail',
+  seconds = 0,
+) {
+  await page.waitForFunction(
+    () =>
+      Boolean(
+        (window as unknown as { __SAMJHO_TEST_AUDIO_CONTROL__?: unknown })
+          .__SAMJHO_TEST_AUDIO_CONTROL__,
+      ),
+  );
+  await page.evaluate(
+    ({ action: nextAction, seconds: nextSeconds }) => {
+      const control = (
+        window as unknown as {
+          __SAMJHO_TEST_AUDIO_CONTROL__?: {
+            advance: (value: number) => void;
+            finish: () => void;
+            fail: () => void;
+          };
+        }
+      ).__SAMJHO_TEST_AUDIO_CONTROL__;
+      if (!control) throw new Error('audio test control is not registered');
+      if (nextAction === 'advance') control.advance(nextSeconds);
+      else if (nextAction === 'finish') control.finish();
+      else control.fail();
+    },
+    { action, seconds },
+  );
+}
+
 async function openCheque(page: Page, state?: Json) {
   if (state) await installState(page, state);
   const response = await page.goto('/cheque');
@@ -798,11 +838,16 @@ test('tip panel shows verified content, common mistake and OR BEARER guidance fr
   );
   await expect(panel.locator('input, textarea, select')).toHaveCount(0);
 
-  // Action row: Next field then Close; no Listen/audio controls in T-014.
+  // Action row: Listen pill (active manifest), Next field, then Close.
   const actions = page.getByTestId('tip-actions');
-  await expect(actions.locator('button')).toHaveCount(2);
-  await expect(actions.locator('button').nth(0)).toHaveAttribute('data-testid', 'tip-next');
-  await expect(actions.locator('button').nth(1)).toHaveAttribute('data-testid', 'tip-close');
+  await expect(actions.locator('button')).toHaveCount(3);
+  await expect(actions.locator('button').nth(0)).toHaveAttribute('data-testid', 'listen-btn');
+  await expect(actions.locator('button').nth(1)).toHaveAttribute('data-testid', 'tip-next');
+  await expect(actions.locator('button').nth(2)).toHaveAttribute('data-testid', 'tip-close');
+  const listen = page.getByTestId('listen-btn');
+  await expect(listen).toContainText('Listen');
+  await expect(listen).toContainText('0:12');
+  await expect(listen).toHaveAttribute('aria-label', 'Listen to tip — English');
   const next = page.getByTestId('tip-next');
   await expect(next).toContainText(en.chequeNextFieldLabel);
   await expect(next).toHaveAttribute(
@@ -813,8 +858,13 @@ test('tip panel shows verified content, common mistake and OR BEARER guidance fr
   const close = page.getByTestId('tip-close');
   await expect(close).toHaveText(en.chequeClose);
   await expect(page.getByRole('button', { name: en.chequeClose, exact: true })).toHaveCount(1);
-  await expect(page.locator('main audio')).toHaveCount(0);
-  await expect(page.locator('main')).not.toContainText('Listen');
+  const audio = page.locator('main audio');
+  await expect(audio).toHaveCount(1);
+  await expect(audio).toHaveAttribute('preload', 'none');
+  await expect(audio).toHaveAttribute('aria-hidden', 'true');
+  await expect(audio).not.toHaveAttribute('controls', '');
+  await expect(audio).not.toHaveAttribute('autoplay', '');
+  await expect(audio).toBeHidden();
 
   const nextBox = await next.boundingBox();
   const closeBox = await close.boundingBox();
@@ -992,10 +1042,11 @@ test('Next field walks every verified field, stops audio each time and focuses C
     }
   }
 
-  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveCount(1);
   await expect(page.locator('#field-btn-micr-band')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('listen-btn')).toBeVisible();
   const mainText = await page.locator('main').innerText();
-  expect(mainText).not.toContain('Listen');
+  expect(mainText).toContain('Listen');
   expect(mainText).not.toMatch(BANNED_TEXT);
   expect(mainText).not.toMatch(COUNT_COPY);
   expect(audioRequests).toEqual([]);
@@ -1418,6 +1469,717 @@ test('P1 six-field fixture Next chain ends at signature with focus on Close and 
   expect(mainText).not.toMatch(BANNED_TEXT);
 });
 
+test('active audio shows one hidden media element, one Listen pill and no autoplay or requests', async ({
+  page,
+}) => {
+  const audioRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/audio\/|\.mp3|\.opus/.test(request.url())) audioRequests.push(request.url());
+  });
+  await installAudio(page, { simulate: true });
+  await openNormal(page);
+  await expect(page.locator('html')).toHaveAttribute('data-audio', 'active');
+  await expect(page.getByTestId('listen-btn')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveCount(0);
+
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#tip-panel')).toBeVisible();
+
+  const listen = page.getByTestId('listen-btn');
+  await expect(listen).toBeVisible();
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(listen).toHaveAttribute('aria-label', 'Listen to tip — English');
+  await expect(listen).toHaveAttribute('data-listen-state', 'idle');
+  await expect(listen).not.toHaveAttribute('aria-busy', 'true');
+
+  const audio = page.locator('main audio');
+  await expect(audio).toHaveCount(1);
+  await expect(audio).toBeHidden();
+  await expect(audio).toHaveAttribute('preload', 'none');
+  await expect(audio).toHaveAttribute('aria-hidden', 'true');
+  await expect(audio).not.toHaveAttribute('controls', '');
+  await expect(audio).not.toHaveAttribute('autoplay', '');
+  await expect(audio).not.toHaveAttribute('src');
+
+  const status = page.locator('#audio-status');
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toHaveAttribute('aria-live', 'polite');
+  await expect(status).toHaveAttribute('aria-atomic', 'true');
+  await expect(status).toHaveText('');
+
+  await page.waitForTimeout(400);
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(status).toHaveText('');
+  expect(audioRequests).toEqual([]);
+
+  const style = await listen.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      height: rect.height,
+      width: rect.width,
+      borderRadius: computed.borderTopLeftRadius,
+      background: computed.backgroundColor,
+      color: computed.color,
+      fontVariantNumeric: computed.fontVariantNumeric,
+    };
+  });
+  expect(style.height).toBeGreaterThanOrEqual(48);
+  expect(style.width).toBeGreaterThanOrEqual(48);
+  expect(Number.parseFloat(style.borderRadius)).toBeGreaterThanOrEqual(999);
+  expect(style.background).toBe('rgb(26, 75, 156)');
+  expect(style.color).toBe('rgb(255, 255, 255)');
+  expect(style.fontVariantNumeric).toContain('tabular-nums');
+
+  const panelText = await page.locator('#tip-panel').innerText();
+  for (const raw of [
+    'Fixture Owner QA',
+    'Fixture Reviewer',
+    'Test fixture licence',
+    'qaBy',
+    'qaOn',
+    'scriptHash',
+    'licence',
+    'durationSec',
+    'sizeBytes',
+    '/audio/',
+  ]) {
+    expect(panelText).not.toContain(raw);
+  }
+  expect(await page.getByRole('button', { name: /stop/i }).count()).toBe(0);
+});
+
+test('real audio path requests the clip only when pressed and fails closed on a missing clip', async ({
+  page,
+}) => {
+  const audioRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/audio\/|\.mp3|\.opus/.test(request.url())) audioRequests.push(request.url());
+  });
+  await openNormal(page);
+  await expect(page.locator('html')).toHaveAttribute('data-audio', 'active');
+  const sourceRequestsBeforeOpen = audioRequests.length;
+
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  await expect(listen).toBeVisible();
+  await expect(page.locator('main audio')).toHaveAttribute('preload', 'none');
+  await expect(page.locator('main audio')).not.toHaveAttribute('src');
+  await page.waitForTimeout(250);
+  expect(audioRequests.length).toBe(sourceRequestsBeforeOpen);
+
+  await listen.click();
+  await expect
+    .poll(() => audioRequests.length, { timeout: 5000 })
+    .toBeGreaterThan(sourceRequestsBeforeOpen);
+  expect(audioRequests[audioRequests.length - 1]).toContain('/audio/fixture-date-en.mp3');
+  await expect(page.locator('#audio-status')).toHaveText(en.chequeAudioStatusFailed);
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(listen).toHaveAttribute('data-listen-state', 'failed');
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioFailed);
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['en-IN']);
+  await expect(page.locator('main audio')).not.toHaveAttribute('src');
+});
+
+test('Listen pill plays, pauses, resumes and finishes with progress text and polite status', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  const status = page.locator('#audio-status');
+
+  await listen.focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await expect(listen).toHaveText(format(en.chequeAudioPause, { elapsed: '0:00' }));
+  await expect(listen).toHaveAttribute('aria-label', 'Pause tip — English');
+  await expect(listen).toHaveAttribute('data-listen-state', 'playing');
+  await expect(page.getByTestId('audio-progress')).toHaveCount(1);
+  await expect(page.getByTestId('audio-progress')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByTestId('audio-progress')).not.toHaveAttribute('role', 'progressbar');
+  await expect(page.getByTestId('audio-progress')).not.toHaveAttribute('tabindex');
+  await expect(page.getByTestId('audio-progress-text')).toHaveText(
+    format(en.chequeAudioProgress, { elapsed: '0:00', total: '0:12' }),
+  );
+  const progressStyle = await page.getByTestId('audio-progress').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { height: style.height, role: element.getAttribute('role') };
+  });
+  expect(progressStyle.height).toBe('2px');
+  expect(progressStyle.role).toBeNull();
+
+  await audioControl(page, 'advance', 3);
+  await expect(listen).toHaveText(format(en.chequeAudioPause, { elapsed: '0:03' }));
+  await expect(page.getByTestId('audio-progress-text')).toHaveText(
+    format(en.chequeAudioProgress, { elapsed: '0:03', total: '0:12' }),
+  );
+  const fillWidth = await page
+    .locator('.cheque-audio__progress-fill')
+    .evaluate((element) => (element as HTMLElement).style.width);
+  expect(fillWidth).toBe('25%');
+
+  await page.keyboard.press('Space');
+  await expect(status).toHaveText(en.chequeAudioStatusPaused);
+  await expect(listen).toHaveText(format(en.chequeAudioResume, { elapsed: '0:03' }));
+  await expect(listen).toHaveAttribute('aria-label', 'Resume tip — English');
+  await expect(listen).toHaveAttribute('data-listen-state', 'paused');
+  await expect(page.getByTestId('audio-progress')).toHaveCount(1);
+  await expect(page.getByTestId('audio-progress-text')).toHaveText(
+    format(en.chequeAudioProgress, { elapsed: '0:03', total: '0:12' }),
+  );
+  await audioControl(page, 'advance', 5);
+  await expect(listen).toHaveText(format(en.chequeAudioResume, { elapsed: '0:03' }));
+
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await audioControl(page, 'advance', 20);
+  await expect(status).toHaveText(en.chequeAudioStatusFinished);
+  await expect(listen).toHaveText(en.chequeAudioListenAgain);
+  await expect(listen).toHaveAttribute('aria-label', 'Listen again to tip — English');
+  await expect(listen).toHaveAttribute('data-listen-state', 'finished');
+  await expect(page.getByTestId('audio-progress')).toHaveCount(0);
+
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await expect(listen).toHaveText(format(en.chequeAudioPause, { elapsed: '0:00' }));
+  await expect(page.locator('main audio')).toHaveCount(1);
+  expect(await page.getByRole('button', { name: /stop/i }).count()).toBe(0);
+});
+
+test('loading state appears only after 300 ms when playback starts slowly', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true, loadDelayMs: 700 });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  const status = page.locator('#audio-status');
+
+  await listen.click();
+  await expect(listen).toHaveAttribute('data-listen-state', 'starting');
+  await expect(status).toHaveText('');
+  await page.waitForTimeout(120);
+  await expect(listen).not.toHaveAttribute('aria-busy', 'true');
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+
+  await expect(listen).toHaveAttribute('aria-busy', 'true');
+  await expect(listen).toHaveText(en.chequeAudioLoading);
+  await expect(listen).toHaveAttribute('data-listen-state', 'loading');
+  await expect(status).toHaveText(en.chequeAudioStatusLoading);
+  const loadingStyle = await listen.evaluate((element) => ({
+    animationName: getComputedStyle(element).animationName,
+    spinner: element.querySelectorAll('[class*="spinner"]').length,
+  }));
+  expect(loadingStyle.animationName).toBe('none');
+  expect(loadingStyle.spinner).toBe(0);
+  await expect(page.getByTestId('tip-text')).toBeVisible();
+
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await expect(listen).not.toHaveAttribute('aria-busy', 'true');
+  await expect(listen).toHaveText(format(en.chequeAudioPause, { elapsed: '0:00' }));
+});
+
+test('fast playback never shows the loading state or loading status', async ({ page }) => {
+  await installAudio(page, { simulate: true, loadDelayMs: 60 });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  await page.evaluate(() => {
+    const target = document.querySelector('#audio-status')!;
+    const w = window as unknown as { __audioStatusMessages?: string[] };
+    w.__audioStatusMessages = [];
+    const record = () => {
+      const text = (target.textContent ?? '').trim();
+      if (text) w.__audioStatusMessages!.push(text);
+    };
+    new MutationObserver(record).observe(target, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  const listen = page.getByTestId('listen-btn');
+  await listen.click();
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(en.chequeAudioStatusPlaying, { language: 'English' }),
+  );
+  await page.waitForTimeout(350);
+  const messages = await page.evaluate(
+    () => (window as unknown as { __audioStatusMessages?: string[] }).__audioStatusMessages ?? [],
+  );
+  expect(messages).not.toContain(en.chequeAudioStatusLoading);
+  expect(messages).not.toContain(en.chequeAudioLoading);
+  await expect(listen).toHaveAttribute('data-listen-state', 'playing');
+});
+
+test('failed playback returns the pill to Listen with retry copy and a single status region', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true, playRejects: true });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  const status = page.locator('#audio-status');
+
+  await listen.click();
+  await expect(status).toHaveText(en.chequeAudioStatusFailed);
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(listen).toHaveAttribute('data-listen-state', 'failed');
+  await expect(listen).toHaveAttribute('aria-label', 'Listen to tip — English');
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioFailed);
+  await expect(page.getByTestId('tip-text')).toBeVisible();
+  await expect(page.getByTestId('tip-status')).toHaveText(
+    format(en.chequeTipOpened, { name: fixtureField('date').name['en-IN'] }),
+  );
+  await expect(
+    page.locator('[role="status"]').filter({ hasText: en.chequeAudioStatusFailed }),
+  ).toHaveCount(1);
+  await expect(page.getByTestId('audio-progress')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    (window as unknown as { __SAMJHO_TEST_AUDIO__: Record<string, unknown> })
+      .__SAMJHO_TEST_AUDIO__.playRejects = false;
+  });
+  await listen.click();
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await expect(page.getByTestId('audio-notice')).toHaveCount(0);
+
+  await audioControl(page, 'fail');
+  await expect(status).toHaveText(en.chequeAudioStatusFailed);
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioFailed);
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+});
+
+test('offline clips show the saved-offline notice when uncached and play when cached', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true, offline: true, cached: false });
+  await openNormal(page);
+  const date = fixtureField('date');
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  const status = page.locator('#audio-status');
+
+  await listen.click();
+  await expect(status).toHaveText(en.chequeAudioOffline);
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(listen).toHaveAttribute('data-listen-state', 'offline');
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioOffline);
+  await expect(page.getByTestId('tip-text')).toHaveText(date.text['en-IN']);
+  await expect(
+    page.locator('[role="status"]').filter({ hasText: en.chequeAudioOffline }),
+  ).toHaveCount(1);
+
+  await page.evaluate(() => {
+    (window as unknown as { __SAMJHO_TEST_AUDIO__: Record<string, unknown> })
+      .__SAMJHO_TEST_AUDIO__.cached = ['/audio/fixture-date-en.mp3'];
+  });
+  await listen.click();
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await expect(page.getByTestId('audio-notice')).toHaveCount(0);
+
+  await page.locator('#field-btn-payee').click();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('payee').name['en-IN']);
+  const payeeListen = page.getByTestId('listen-btn');
+  await payeeListen.click();
+  await expect(page.locator('#audio-status')).toHaveText(en.chequeAudioOffline);
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioOffline);
+});
+
+test('offline cache check reads the Cache API and fails closed when empty', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+
+  await page.evaluate(async () => {
+    const cache = await caches.open('samjho-test-audio');
+    await cache.put('/audio/fixture-date-en.mp3', new Response('cached-clip'));
+  });
+  await page.evaluate(() => {
+    (window as unknown as { __SAMJHO_TEST_AUDIO__: Record<string, unknown> })
+      .__SAMJHO_TEST_AUDIO__.offline = true;
+  });
+  await page.getByTestId('listen-btn').click();
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(en.chequeAudioStatusPlaying, { language: 'English' }),
+  );
+
+  await page.locator('#field-btn-payee').click();
+  await page.getByTestId('listen-btn').click();
+  await expect(page.locator('#audio-status')).toHaveText(en.chequeAudioOffline);
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioOffline);
+});
+
+test('unsupported browser shows the static line and no Listen pill', async ({ page }) => {
+  await installAudio(page, { simulate: true, unsupported: true });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['en-IN']);
+  await expect(page.getByTestId('listen-btn')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.getByTestId('audio-unsupported')).toHaveText(
+    "Audio can't play on this browser. The tip is written above.",
+  );
+  await expect(page.getByTestId('audio-unsupported')).toBeVisible();
+  await expect(page.getByTestId('audio-progress')).toHaveCount(0);
+  await expect(page.getByTestId('audio-notice')).toHaveCount(0);
+  await expect(page.getByTestId('tip-actions').locator('button')).toHaveCount(2);
+  const mainText = await page.locator('main').innerText();
+  expect(mainText).not.toMatch(BANNED_TEXT);
+  expect(mainText).not.toMatch(COUNT_COPY);
+});
+
+test('audio test bridge overrides are ignored outside webdriver', async ({ page }) => {
+  await installAudio(page, { simulate: true, unsupported: true });
+  await openNormal(page);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'webdriver', {
+      configurable: true,
+      get: () => false,
+    });
+  });
+  await page.locator('#field-btn-date').click();
+  await expect(page.getByTestId('listen-btn')).toHaveCount(1);
+  await expect(page.getByTestId('audio-unsupported')).toHaveCount(0);
+  const hasControl = await page.evaluate(
+    () =>
+      (window as unknown as { __SAMJHO_TEST_AUDIO_CONTROL__?: unknown })
+        .__SAMJHO_TEST_AUDIO_CONTROL__ !== undefined,
+  );
+  expect(hasControl).toBe(false);
+});
+
+test('D5 text-only fixture removes every Listen control and audio state', async ({ page }) => {
+  const selection = selectionAt(FIXED_NOW, (compiled) => {
+    compiled.audio = [];
+    compiled.waivers = [
+      {
+        id: WAIVER_IDS.d5TextOnlyAudio,
+        recordedBy: 'Fixture Owner (test only)',
+        recordedOn: '2026-12-29',
+        note: 'Fixture D5 waiver for tests',
+      },
+    ];
+  });
+  await installAudio(page, { simulate: true });
+  await openCheque(page, { selection });
+  await expect(page.getByTestId('cheque-page')).toHaveCount(1);
+  await expect(page.locator('html')).toHaveAttribute('data-audio', 'text-only');
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['en-IN']);
+  await expect(page.getByTestId('listen-btn')).toHaveCount(0);
+  await expect(page.getByTestId('audio-player')).toHaveCount(0);
+  await expect(page.getByTestId('audio-status')).toHaveCount(0);
+  await expect(page.getByTestId('audio-unsupported')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.getByTestId('tip-next')).toBeVisible();
+  await expect(page.getByTestId('tip-close')).toBeVisible();
+  const mainText = await page.locator('main').innerText();
+  expect(mainText).not.toContain('Listen');
+  expect(mainText).not.toContain(en.chequeAudioLoading.replace('…', ''));
+  expect(mainText).not.toContain(en.chequeAudioUnsupported);
+  expect(mainText).not.toContain(en.chequeAudioFailed);
+  expect(mainText).not.toContain(en.chequeAudioOffline);
+  expect(mainText).not.toMatch(BANNED_TEXT);
+  expect(mainText).not.toMatch(COUNT_COPY);
+});
+
+test('active audio with a missing field or language clip fails closed without a dead button', async ({
+  page,
+}) => {
+  const content = structuredClone(selectionAt().content as unknown as Json);
+  content.audio = content.audio.filter(
+    (entry: Json) => !(entry.fieldId === 'date' && entry.lang === 'en'),
+  );
+  await installAudio(page, { simulate: true });
+  await openCheque(page, { content });
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(page.getByTestId('tip-text')).toHaveText(fixtureField('date').text['en-IN']);
+  await expect(page.getByTestId('listen-btn')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.getByTestId('audio-unsupported')).toHaveCount(0);
+  await expect(page.getByTestId('tip-next')).toBeVisible();
+  await expect(page.getByTestId('tip-close')).toBeVisible();
+
+  await page.getByTestId('tip-next').click();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('payee').name['en-IN']);
+  await expect(page.getByTestId('listen-btn')).toBeVisible();
+  await expect(page.getByTestId('listen-btn')).toHaveText(
+    format(en.chequeAudioListen, { duration: '0:12' }),
+  );
+});
+
+test('active audio with a missing Hinglish clip fails closed in Hindi UI', async ({
+  page,
+}) => {
+  const content = structuredClone(selectionAt().content as unknown as Json);
+  content.audio = content.audio.filter(
+    (entry: Json) => !(entry.fieldId === 'date' && entry.lang === 'hi'),
+  );
+  await installHiBundle(page);
+  await installAudio(page, { simulate: true });
+  await openCheque(page, { content });
+  await page
+    .getByRole('button', { name: hiBundle.dictionary.languageHindi })
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('#tip-heading')).toHaveText(
+    fixtureField('date').name['hi-IN'],
+  );
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(page.getByTestId('listen-btn')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveCount(0);
+  await expect(page.getByTestId('audio-unsupported')).toHaveCount(0);
+  await expect(page.getByTestId('audio-status')).toHaveCount(0);
+  await expect(page.getByTestId('tip-next')).toBeVisible();
+  await expect(page.getByTestId('tip-close')).toBeVisible();
+});
+
+test('language switch stops playback, resets to idle and targets the Hinglish clip', async ({
+  page,
+}) => {
+  await installHiBundle(page);
+  await installAudio(page, { simulate: true });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  await expect(page.locator('main audio')).toHaveAttribute(
+    'data-clip-src',
+    '/audio/fixture-date-en.mp3',
+  );
+  await page.getByTestId('listen-btn').click();
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(en.chequeAudioStatusPlaying, { language: 'English' }),
+  );
+  await audioControl(page, 'advance', 4);
+  await expect(page.getByTestId('listen-btn')).toHaveText(
+    format(en.chequeAudioPause, { elapsed: '0:04' }),
+  );
+
+  const hindiToggle = page.getByRole('button', { name: hiBundle.dictionary.languageHindi });
+  await hindiToggle.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  await expect(hindiToggle).toBeFocused();
+  await expect(page.locator('#field-btn-date')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#tip-panel')).toBeVisible();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('date').name['hi-IN']);
+  await expect(page.locator('#audio-status')).toHaveText('');
+  const listen = page.getByTestId('listen-btn');
+  await expect(listen).toHaveText(
+    format(hiBundle.dictionary.chequeAudioListen, { duration: '0:12' }),
+  );
+  await expect(listen).toHaveAttribute(
+    'aria-label',
+    format(hiBundle.dictionary.chequeAudioListenName, {
+      language: hiBundle.dictionary.chequeAudioLanguageHinglish,
+    }),
+  );
+  await expect(listen).toHaveAttribute('data-listen-state', 'idle');
+  await expect(page.getByTestId('audio-progress')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveAttribute(
+    'data-clip-src',
+    '/audio/fixture-date-hi.mp3',
+  );
+
+  await listen.click();
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(hiBundle.dictionary.chequeAudioStatusPlaying, {
+      language: hiBundle.dictionary.chequeAudioLanguageHinglish,
+    }),
+  );
+  await expect(listen).toHaveText(
+    format(hiBundle.dictionary.chequeAudioPause, { elapsed: '0:00' }),
+  );
+});
+
+test('closing, switching field, Next and leaving the page stop and reset audio', async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await installAudio(page, { simulate: true });
+  await openNormal(page);
+  const listen = page.getByTestId('listen-btn');
+  const status = page.locator('#audio-status');
+
+  await page.locator('#field-btn-date').click();
+  await listen.click();
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await audioControl(page, 'advance', 2);
+  await page.getByTestId('tip-close').click();
+  await expect(page.locator('#tip-panel')).toBeHidden();
+
+  await page.locator('#field-btn-date').click();
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(status).toHaveText('');
+  await expect(page.getByTestId('audio-progress')).toHaveCount(0);
+
+  await listen.click();
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await audioControl(page, 'advance', 2);
+  await page.getByTestId('tip-next').click();
+  await expect(page.locator('#tip-heading')).toHaveText(fixtureField('payee').name['en-IN']);
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(status).toHaveText('');
+  await expect(page.getByTestId('audio-progress')).toHaveCount(0);
+  await expect(page.locator('main audio')).toHaveAttribute(
+    'data-clip-src',
+    '/audio/fixture-payee-en.mp3',
+  );
+
+  await listen.click();
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await page.getByTestId('hotspot-crossing').click();
+  await expect(page.locator('#tip-heading')).toHaveText(
+    fixtureField('crossing').name['en-IN'],
+  );
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+  await expect(status).toHaveText('');
+  await expect(listen).toHaveAttribute('data-listen-state', 'idle');
+
+  await listen.click();
+  await expect(status).toHaveText(format(en.chequeAudioStatusPlaying, { language: 'English' }));
+  await audioControl(page, 'advance', 3);
+  await page.getByRole('link', { name: en.navHome, exact: true }).first().click();
+  await expect(page.locator('main h1')).toHaveText(en.homeH1);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __SAMJHO_TEST_AUDIO_CONTROL__?: unknown })
+            .__SAMJHO_TEST_AUDIO_CONTROL__ === undefined,
+      ),
+    )
+    .toBe(true);
+  await expect(page.locator('main audio')).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test('P1 six-field fixture renders Listen for every retained field with its effective clip', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true });
+  await openCheque(page, { selection: selectionAt(FIXED_NOW, makeP1) });
+  await expect(page.locator('html')).toHaveAttribute('data-audio', 'active');
+  const p1Ids = ['date', 'payee', 'amount-figures', 'amount-words', 'crossing', 'signature'];
+  for (const id of p1Ids) {
+    await page.locator(`#field-btn-${id}`).click();
+    await expect(page.locator('#tip-heading')).toHaveText(fixtureField(id).name['en-IN']);
+    const listen = page.getByTestId('listen-btn');
+    await expect(listen).toBeVisible();
+    await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:12' }));
+    await expect(page.locator('main audio')).toHaveAttribute(
+      'data-clip-src',
+      `/audio/fixture-${id}-en.mp3`,
+    );
+  }
+  await page.getByTestId('listen-btn').click();
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(en.chequeAudioStatusPlaying, { language: 'English' }),
+  );
+  const mainText = await page.locator('main').innerText();
+  expect(mainText).not.toMatch(COUNT_COPY);
+  expect(mainText).not.toMatch(BANNED_TEXT);
+});
+
+test('Home and other routes never render audio controls or fetch audio', async ({ page }) => {
+  const audioRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/audio\/|\.mp3|\.opus/.test(request.url())) audioRequests.push(request.url());
+  });
+  for (const route of ['/', '/checklist', '/schemes', '/about']) {
+    const response = await page.goto(route);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('main audio')).toHaveCount(0);
+    await expect(page.getByTestId('listen-btn')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /listen to tip/i })).toHaveCount(0);
+    await expect(page.locator('#audio-status')).toHaveCount(0);
+  }
+  expect(audioRequests).toEqual([]);
+});
+
+test('Listen pill is reachable by Tab, shows focus, and toggles with Space and Enter', async ({
+  page,
+}) => {
+  await installAudio(page, { simulate: true });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  await page.locator('#field-btn-micr-band').focus();
+  await page.keyboard.press('Tab');
+  await expect(listen).toBeFocused();
+  const focusStyle = await listen.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
+  });
+  expect(focusStyle.outlineStyle).toBe('solid');
+  expect(Number.parseFloat(focusStyle.outlineWidth)).toBeGreaterThanOrEqual(3);
+
+  await page.keyboard.press('Space');
+  await expect(listen).toHaveAttribute('data-listen-state', 'playing');
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(en.chequeAudioStatusPlaying, { language: 'English' }),
+  );
+  await page.keyboard.press('Enter');
+  await expect(listen).toHaveAttribute('data-listen-state', 'paused');
+  await expect(page.locator('#audio-status')).toHaveText(en.chequeAudioStatusPaused);
+});
+
+test('Listen duration and total progress come from the manifest', async ({ page }) => {
+  const selection = selectionAt(FIXED_NOW, (compiled) => {
+    const entry = compiled.audio.find(
+      (item: Json) => item.fieldId === 'date' && item.lang === 'en',
+    );
+    entry.durationSec = 38;
+  });
+  await installAudio(page, { simulate: true });
+  await openCheque(page, { selection });
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  await expect(listen).toHaveText(format(en.chequeAudioListen, { duration: '0:38' }));
+  await listen.click();
+  await expect(page.locator('#audio-status')).toHaveText(
+    format(en.chequeAudioStatusPlaying, { language: 'English' }),
+  );
+  await expect(page.getByTestId('audio-progress-text')).toHaveText(
+    format(en.chequeAudioProgress, { elapsed: '0:00', total: '0:38' }),
+  );
+  await audioControl(page, 'advance', 2);
+  await expect(page.getByTestId('audio-progress-text')).toHaveText(
+    format(en.chequeAudioProgress, { elapsed: '0:02', total: '0:38' }),
+  );
+  await audioControl(page, 'finish');
+  await expect(listen).toHaveText(en.chequeAudioListenAgain);
+});
+
+test('320px audio states fit without horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await installAudio(page, { simulate: true, offline: true, cached: false });
+  await openNormal(page);
+  await page.locator('#field-btn-date').click();
+  const listen = page.getByTestId('listen-btn');
+  await listen.click();
+  await expect(page.getByTestId('audio-notice')).toHaveText(en.chequeAudioOffline);
+  const overflow = await page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth,
+    inner: window.innerWidth,
+  }));
+  expect(overflow.doc).toBeLessThanOrEqual(overflow.inner);
+  expect(overflow.body).toBeLessThanOrEqual(overflow.inner);
+  const box = await listen.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.height).toBeGreaterThanOrEqual(48);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+});
+
 test.describe('320px cheque reflow', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
@@ -1548,9 +2310,10 @@ test.describe('320px cheque reflow', () => {
     expect(panelBox!.x).toBeGreaterThanOrEqual(0);
     expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(320);
 
+    const listen = page.getByTestId('listen-btn');
     const next = page.getByTestId('tip-next');
     const close = page.getByTestId('tip-close');
-    for (const button of [next, close]) {
+    for (const button of [listen, next, close]) {
       await expect(button).toBeVisible();
       const box = await button.boundingBox();
       expect(box).not.toBeNull();
@@ -1559,10 +2322,13 @@ test.describe('320px cheque reflow', () => {
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(320);
     }
+    const listenBox = await listen.boundingBox();
     const nextBox = await next.boundingBox();
     const closeBox = await close.boundingBox();
+    expect(listenBox).not.toBeNull();
     expect(nextBox).not.toBeNull();
     expect(closeBox).not.toBeNull();
+    expect(nextBox!.y).toBeGreaterThanOrEqual(listenBox!.y + listenBox!.height + 7.5);
     expect(closeBox!.y).toBeGreaterThanOrEqual(nextBox!.y + nextBox!.height + 7.5);
 
     const mainText = await page.locator('main').innerText();

@@ -23,6 +23,8 @@ const CHEQUE_FLOOR = 6;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const BRACKET_TOKEN_PATTERN = /\[[^\]\n]{1,120}\]|\{\{[^}]*\}\}/;
 const DEVANAGARI_PATTERN = /[\u0900-\u097F]/;
+const AUDIO_SRC_PATTERN = /^\/audio\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:mp3|opus)$/i;
+const SCRIPT_HASH_PATTERN = /^[0-9a-f]{64}$/;
 
 // Approved field identifiers and their fixed reading-order slots. The strings
 // are assembled from character codes so the production client bundle does not
@@ -156,7 +158,35 @@ function guardAudio(
     if (!isPlainObject(entry)) continue;
     if (!isNonEmptyString(entry.fieldId) || !fieldIds.has(entry.fieldId)) continue;
     if (entry.lang !== 'en' && entry.lang !== 'hi') continue;
-    if (!isNonEmptyString(entry.src)) continue;
+    if (
+      !isNonEmptyString(entry.src) ||
+      !AUDIO_SRC_PATTERN.test(entry.src) ||
+      entry.src.includes('..')
+    ) {
+      continue;
+    }
+    if (
+      !isNonEmptyString(entry.scriptHash) ||
+      !SCRIPT_HASH_PATTERN.test(entry.scriptHash)
+    ) {
+      continue;
+    }
+    if (!isNonEmptyString(entry.qaBy) || !isValidIsoDate(entry.qaOn)) continue;
+    if (!isNonEmptyString(entry.licence)) continue;
+    if (
+      typeof entry.durationSec !== 'number' ||
+      !Number.isFinite(entry.durationSec) ||
+      entry.durationSec <= 0
+    ) {
+      continue;
+    }
+    if (
+      typeof entry.sizeBytes !== 'number' ||
+      !Number.isInteger(entry.sizeBytes) ||
+      entry.sizeBytes <= 0
+    ) {
+      continue;
+    }
     out.push(entry as unknown as CompiledAudioEntry);
   }
   return out;
